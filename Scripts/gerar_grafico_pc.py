@@ -20,18 +20,25 @@ PLATFORM_CONFIGS = {
         "WSL2 4GB": ("WSL2", "4"),
     },
     "PC_16gb": {
-        "Docker VMM": ("Docker VMM", "4"),
+        "Docker VMM 2GB": ("Docker VMM", "2"),
+        "Docker VMM 4GB": ("Docker VMM", "4"),
         "WSL2 2GB": ("WSL2", "2"),
         "WSL2 4GB": ("WSL2", "4"),
     },
 }
 COLORS = {
     "Docker VMM": "#2563a6",
+    "Docker VMM 2GB": "#2563a6",
+    "Docker VMM 4GB": "#1d4e89",
     "WSL2": "#e87524",
     "WSL2 2GB": "#e87524",
     "WSL2 4GB": "#218c55",
     "Docker VMM SET": "#2563a6",
     "Docker VMM GET": "#57a0d3",
+    "Docker VMM 2GB SET": "#2563a6",
+    "Docker VMM 2GB GET": "#57a0d3",
+    "Docker VMM 4GB SET": "#1d4e89",
+    "Docker VMM 4GB GET": "#78a6d8",
     "WSL2 SET": "#e87524",
     "WSL2 GET": "#e7ae37",
     "WSL2 2GB SET": "#e87524",
@@ -83,7 +90,12 @@ def available_platforms(rows, pc):
         for platform, config in configs.items()
         if config in available
     )
-    required = ("Docker VMM", "WSL2 4GB")
+    required = (
+        "Docker VMM 2GB",
+        "Docker VMM 4GB",
+        "WSL2 2GB",
+        "WSL2 4GB",
+    )
     missing = [platform for platform in required if platform not in platforms]
     if missing:
         raise ValueError(
@@ -214,6 +226,8 @@ def marker(x, y, color, shape, size=5):
 def marker_shape(platform):
     return {
         "Docker VMM": "circle",
+        "Docker VMM 2GB": "square",
+        "Docker VMM 4GB": "circle",
         "WSL2": "diamond",
         "WSL2 2GB": "square",
         "WSL2 4GB": "triangle",
@@ -380,8 +394,12 @@ def draw_io_subplot(parts, data, platforms, left, right, top, bottom, maximum):
 
 
 def draw_io(data, platforms, x, y, width, height):
-    docker_platforms = tuple(platform for platform in platforms if platform == "Docker VMM")
-    wsl_platforms = tuple(platform for platform in platforms if platform != "Docker VMM")
+    docker_platforms = tuple(
+        platform for platform in platforms if platform.startswith("Docker VMM")
+    )
+    wsl_platforms = tuple(
+        platform for platform in platforms if platform.startswith("WSL2")
+    )
     docker_max = max(
         average(data["io"][platform][operation])[0] + average(data["io"][platform][operation])[1]
         for platform in docker_platforms
@@ -402,7 +420,7 @@ def draw_io(data, platforms, x, y, width, height):
     add_legend(
         parts,
         [(name, COLORS[name], False) for name in platforms],
-        x + (75 if len(platforms) == 3 else 160),
+        x + (20 if len(platforms) >= 4 else 75 if len(platforms) == 3 else 160),
         y + 58,
         columns=len(platforms),
     )

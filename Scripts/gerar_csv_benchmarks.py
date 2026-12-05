@@ -19,6 +19,7 @@ CSV_FIELDS = (
 
 SCENARIOS_BY_MACHINE = {
     "PC_16gb": (
+        ("Docker VMM", "resultados_docker_vmm_2gb", "2"),
         ("Docker VMM", "resultados_docker_vmm_4gb", "4"),
         ("WSL2", "resultados_wsl2", None),
     ),
@@ -477,6 +478,28 @@ def collect_rows(machine):
                         f"Nenhuma pasta {directory_prefix}_*gb_{workload} "
                         f"encontrada em {platform_path}"
                     )
+            elif (
+                machine == "PC_16gb"
+                and backend == "Docker VMM"
+                and scenario[2] == "2"
+            ):
+                folder_name = f"{directory_prefix}_{workload}"
+                candidates = (
+                    results_dir / folder_name,
+                    platform_path / folder_name,
+                )
+                folders = [folder for folder in candidates if folder.is_dir()]
+                if len(folders) > 1:
+                    raise ValueError(
+                        f"Múltiplas pastas para {directory_prefix}_{workload}: "
+                        + ", ".join(str(folder) for folder in folders)
+                    )
+                if not folders:
+                    raise FileNotFoundError(
+                        f"Nenhuma pasta {folder_name} encontrada em "
+                        f"{results_dir} ou {platform_path}"
+                    )
+                folders = [(folders[0], scenario[2])]
             else:
                 folders = [
                     (

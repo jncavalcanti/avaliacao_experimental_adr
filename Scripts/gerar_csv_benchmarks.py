@@ -23,6 +23,7 @@ SCENARIOS_BY_MACHINE = {
         ("WSL2", "resultados_wsl2", None),
     ),
     "PC_8gb": (
+        ("Docker VMM", "resultados_docker_vmm_2gb", "2"),
         ("Docker VMM", "resultados_docker_vmm_4gb", "4"),
         ("WSL2", "resultados_wsl2_2gb", "2"),
         ("WSL2", "resultados_wsl2_4gb", "4"),

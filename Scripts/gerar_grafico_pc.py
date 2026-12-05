@@ -15,7 +15,8 @@ CSV_NAMES = {
 }
 PLATFORM_CONFIGS = {
     "PC_8gb": {
-        "Docker VMM": ("Docker VMM", "4"),
+        "Docker VMM 2GB": ("Docker VMM", "2"),
+        "Docker VMM 4GB": ("Docker VMM", "4"),
         "WSL2 2GB": ("WSL2", "2"),
         "WSL2 4GB": ("WSL2", "4"),
     },
@@ -27,11 +28,17 @@ PLATFORM_CONFIGS = {
 }
 COLORS = {
     "Docker VMM": "#2563a6",
+    "Docker VMM 2GB": "#5b9bd5",
+    "Docker VMM 4GB": "#2563a6",
     "WSL2": "#e87524",
     "WSL2 2GB": "#e87524",
     "WSL2 4GB": "#218c55",
     "Docker VMM SET": "#2563a6",
     "Docker VMM GET": "#57a0d3",
+    "Docker VMM 2GB SET": "#397fb5",
+    "Docker VMM 2GB GET": "#8bbce0",
+    "Docker VMM 4GB SET": "#2563a6",
+    "Docker VMM 4GB GET": "#57a0d3",
     "WSL2 SET": "#e87524",
     "WSL2 GET": "#e7ae37",
     "WSL2 2GB SET": "#e87524",
@@ -214,19 +221,21 @@ def marker(x, y, color, shape, size=5):
 def marker_shape(platform):
     return {
         "Docker VMM": "circle",
+        "Docker VMM 2GB": "diamond",
+        "Docker VMM 4GB": "circle",
         "WSL2": "diamond",
         "WSL2 2GB": "square",
         "WSL2 4GB": "triangle",
     }[platform]
 
 
-def panel_base(x, y, width, height, title, ylabel, maximum, x_values, x_label):
+def panel_base(x, y, width, height, title, ylabel, maximum, x_values, x_label, top_padding=84):
     parts = [
         f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="12" fill="white" stroke="#dce3eb"/>',
         text(x + 20, y + 29, title, 18, "start", "bold"),
     ]
     left, right = x + 76, x + width - 25
-    top, bottom = y + 84, y + height - 58
+    top, bottom = y + top_padding, y + height - 58
     tick_count = 5
     for index in range(tick_count + 1):
         value = maximum * index / tick_count
@@ -266,10 +275,10 @@ def draw_error_bar(parts, x, y, sd, scale, color):
     )
 
 
-def add_legend(parts, entries, x, y, columns=2):
+def add_legend(parts, entries, x, y, columns=2, column_width=160):
     for index, (label, color, dashed) in enumerate(entries):
         column, row = index % columns, index // columns
-        lx, ly = x + column * 160, y + row * 20
+        lx, ly = x + column * column_width, y + row * 20
         parts.append(line(lx, ly, lx + 20, ly, color, 2.5, "5 4" if dashed else None))
         legend_platform = label
         for operation in (" GET", " SET"):
@@ -297,7 +306,11 @@ def draw_lines(data, kind, title, ylabel, x_values, x_label, x, y, width, height
         for x_value in x_values
     )
     maximum = math.ceil(largest * 1.12 / (10 ** math.floor(math.log10(largest)))) * (10 ** math.floor(math.log10(largest)))
-    parts, bounds, positions = panel_base(x, y, width, height, title, ylabel, maximum, x_values, x_label)
+    top_padding = 104 if len(series) > 4 else 84
+    parts, bounds, positions = panel_base(
+        x, y, width, height, title, ylabel, maximum, x_values, x_label,
+        top_padding=top_padding,
+    )
     left, top, right, bottom = bounds
     scale = (bottom - top) / maximum
     platform_order = tuple(dict.fromkeys(platform for platform, _ in series))
@@ -342,6 +355,7 @@ def draw_lines(data, kind, title, ylabel, x_values, x_label, x, y, width, height
         x + (10 if legend_columns > 2 else 115),
         legend_y,
         columns=legend_columns,
+        column_width=145 if legend_columns > 3 else 160,
     )
     return parts
 
@@ -380,8 +394,8 @@ def draw_io_subplot(parts, data, platforms, left, right, top, bottom, maximum):
 
 
 def draw_io(data, platforms, x, y, width, height):
-    docker_platforms = tuple(platform for platform in platforms if platform == "Docker VMM")
-    wsl_platforms = tuple(platform for platform in platforms if platform != "Docker VMM")
+    docker_platforms = tuple(platform for platform in platforms if platform.startswith("Docker VMM"))
+    wsl_platforms = tuple(platform for platform in platforms if platform.startswith("WSL2"))
     docker_max = max(
         average(data["io"][platform][operation])[0] + average(data["io"][platform][operation])[1]
         for platform in docker_platforms
@@ -402,9 +416,10 @@ def draw_io(data, platforms, x, y, width, height):
     add_legend(
         parts,
         [(name, COLORS[name], False) for name in platforms],
-        x + (75 if len(platforms) == 3 else 160),
+        x + (10 if len(platforms) >= 4 else 75 if len(platforms) == 3 else 160),
         y + 58,
         columns=len(platforms),
+        column_width=145 if len(platforms) >= 4 else 160,
     )
     top, bottom = y + 124, y + height - 58
     left_plot = (x + 48, x + width * 0.46)

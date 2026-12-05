@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="930" height="560" viewBox="0 0 930 560">
+<rect width="100%" height="100%" fill="#f3f6fa"/>
+<text x="465.0" y="43.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="27" font-weight="bold" fill="#172b4d">Desempenho do Redis — PC_16gb</text>
+<text x="465.0" y="70.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#526175">SET e GET separados; média de 10 repetições; barras de erro = desvio-padrão</text>
+<rect x="15" y="80" width="435" height="450" rx="12" fill="white" stroke="#dce3eb"/>
+<text x="35.0" y="109.0" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#273449">Redis — SET</text>
+<line x1="91.0" y1="472.0" x2="425.0" y2="472.0" stroke="#e8edf2" stroke-width="1"/>
+<text x="81.0" y="476.0" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">0.00</text>
+<line x1="91.0" y1="415.6" x2="425.0" y2="415.6" stroke="#e8edf2" stroke-width="1"/>
+<text x="81.0" y="419.6" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">40k</text>
+<line x1="91.0" y1="359.2" x2="425.0" y2="359.2" stroke="#e8edf2" stroke-width="1"/>
+<text x="81.0" y="363.2" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">80k</text>
+<line x1="91.0" y1="302.8" x2="425.0" y2="302.8" stroke="#e8edf2" stroke-width="1"/>
+<text x="81.0" y="306.8" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">120k</text>
+<line x1="91.0" y1="246.4" x2="425.0" y2="246.4" stroke="#e8edf2" stroke-width="1"/>
+<text x="81.0" y="250.4" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">160k</text>
+<line x1="91.0" y1="190.0" x2="425.0" y2="190.0" stroke="#e8edf2" stroke-width="1"/>
+<text x="81.0" y="194.0" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">200k</text>
+<line x1="91.0" y1="190.0" x2="91.0" y2="472.0" stroke="#8795a5" stroke-width="1"/>
+<line x1="91.0" y1="472.0" x2="425.0" y2="472.0" stroke="#8795a5" stroke-width="1"/>
+<text x="33" y="331.0" transform="rotate(-90 33 331.0)" font-family="Arial, sans-serif" font-size="12" fill="#475569">requisições/s</text>
+<text x="258.0" y="516.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="normal" fill="#475569">Clientes</text>
+<line x1="91.0" y1="472.0" x2="91.0" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="91.0" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">1</text>
+<line x1="202.3" y1="472.0" x2="202.3" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="202.3" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">2</text>
+<line x1="313.7" y1="472.0" x2="313.7" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="313.7" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">4</text>
+<line x1="425.0" y1="472.0" x2="425.0" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="425.0" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">8</text>
+<line x1="85.0" y1="436.8" x2="85.0" y2="437.8" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="81.0" y1="436.8" x2="89.0" y2="436.8" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="81.0" y1="437.8" x2="89.0" y2="437.8" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="196.3" y1="404.8" x2="196.3" y2="406.2" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="192.3" y1="404.8" x2="200.3" y2="404.8" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="192.3" y1="406.2" x2="200.3" y2="406.2" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="307.7" y1="275.1" x2="307.7" y2="280.6" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="303.7" y1="275.1" x2="311.7" y2="275.1" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="303.7" y1="280.6" x2="311.7" y2="280.6" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="419.0" y1="242.5" x2="419.0" y2="251.5" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="415.0" y1="242.5" x2="423.0" y2="242.5" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="415.0" y1="251.5" x2="423.0" y2="251.5" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="85.0" y1="437.3" x2="196.3" y2="405.5" stroke="#2563a6" stroke-width="2.5"/>
+<line x1="196.3" y1="405.5" x2="307.7" y2="277.9" stroke="#2563a6" stroke-width="2.5"/>
+<line x1="307.7" y1="277.9" x2="419.0" y2="247.0" stroke="#2563a6" stroke-width="2.5"/>
+<circle cx="85.0" cy="437.3" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<circle cx="196.3" cy="405.5" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<circle cx="307.7" cy="277.9" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<circle cx="419.0" cy="247.0" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<line x1="91.0" y1="436.9" x2="91.0" y2="438.1" stroke="#e87524" stroke-width="1.5"/>
+<line x1="87.0" y1="436.9" x2="95.0" y2="436.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="87.0" y1="438.1" x2="95.0" y2="438.1" stroke="#e87524" stroke-width="1.5"/>
+<line x1="202.3" y1="398.7" x2="202.3" y2="402.0" stroke="#e87524" stroke-width="1.5"/>
+<line x1="198.3" y1="398.7" x2="206.3" y2="398.7" stroke="#e87524" stroke-width="1.5"/>
+<line x1="198.3" y1="402.0" x2="206.3" y2="402.0" stroke="#e87524" stroke-width="1.5"/>
+<line x1="313.7" y1="290.0" x2="313.7" y2="296.6" stroke="#e87524" stroke-width="1.5"/>
+<line x1="309.7" y1="290.0" x2="317.7" y2="290.0" stroke="#e87524" stroke-width="1.5"/>
+<line x1="309.7" y1="296.6" x2="317.7" y2="296.6" stroke="#e87524" stroke-width="1.5"/>
+<line x1="425.0" y1="265.9" x2="425.0" y2="269.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="421.0" y1="265.9" x2="429.0" y2="265.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="421.0" y1="269.9" x2="429.0" y2="269.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="91.0" y1="437.5" x2="202.3" y2="400.4" stroke="#e87524" stroke-width="2.5"/>
+<line x1="202.3" y1="400.4" x2="313.7" y2="293.3" stroke="#e87524" stroke-width="2.5"/>
+<line x1="313.7" y1="293.3" x2="425.0" y2="267.9" stroke="#e87524" stroke-width="2.5"/>
+<rect x="86.0" y="432.5" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<rect x="197.3" y="395.4" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<rect x="308.7" y="288.3" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<rect x="420.0" y="262.9" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<line x1="97.0" y1="437.0" x2="97.0" y2="438.1" stroke="#218c55" stroke-width="1.5"/>
+<line x1="93.0" y1="437.0" x2="101.0" y2="437.0" stroke="#218c55" stroke-width="1.5"/>
+<line x1="93.0" y1="438.1" x2="101.0" y2="438.1" stroke="#218c55" stroke-width="1.5"/>
+<line x1="208.3" y1="398.3" x2="208.3" y2="400.9" stroke="#218c55" stroke-width="1.5"/>
+<line x1="204.3" y1="398.3" x2="212.3" y2="398.3" stroke="#218c55" stroke-width="1.5"/>
+<line x1="204.3" y1="400.9" x2="212.3" y2="400.9" stroke="#218c55" stroke-width="1.5"/>
+<line x1="319.7" y1="290.7" x2="319.7" y2="297.8" stroke="#218c55" stroke-width="1.5"/>
+<line x1="315.7" y1="290.7" x2="323.7" y2="290.7" stroke="#218c55" stroke-width="1.5"/>
+<line x1="315.7" y1="297.8" x2="323.7" y2="297.8" stroke="#218c55" stroke-width="1.5"/>
+<line x1="431.0" y1="266.1" x2="431.0" y2="270.8" stroke="#218c55" stroke-width="1.5"/>
+<line x1="427.0" y1="266.1" x2="435.0" y2="266.1" stroke="#218c55" stroke-width="1.5"/>
+<line x1="427.0" y1="270.8" x2="435.0" y2="270.8" stroke="#218c55" stroke-width="1.5"/>
+<line x1="97.0" y1="437.5" x2="208.3" y2="399.6" stroke="#218c55" stroke-width="2.5"/>
+<line x1="208.3" y1="399.6" x2="319.7" y2="294.2" stroke="#218c55" stroke-width="2.5"/>
+<line x1="319.7" y1="294.2" x2="431.0" y2="268.5" stroke="#218c55" stroke-width="2.5"/>
+<polygon points="97.0,432.5 92.0,442.5 102.0,442.5" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<polygon points="208.3,394.6 203.3,404.6 213.3,404.6" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<polygon points="319.7,289.2 314.7,299.2 324.7,299.2" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<polygon points="431.0,263.5 426.0,273.5 436.0,273.5" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<line x1="25.0" y1="130.0" x2="45.0" y2="130.0" stroke="#2563a6" stroke-width="2.5"/>
+<circle cx="35.0" cy="130.0" r="3.5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<text x="52.0" y="134.0" text-anchor="start" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#273449">Docker VMM</text>
+<line x1="195.0" y1="130.0" x2="215.0" y2="130.0" stroke="#e87524" stroke-width="2.5"/>
+<rect x="201.5" y="126.5" width="7.0" height="7.0" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<text x="222.0" y="134.0" text-anchor="start" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#273449">WSL2 2GB</text>
+<line x1="25.0" y1="150.0" x2="45.0" y2="150.0" stroke="#218c55" stroke-width="2.5"/>
+<polygon points="35.0,146.5 31.5,153.5 38.5,153.5" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<text x="52.0" y="154.0" text-anchor="start" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#273449">WSL2 4GB</text>
+<rect x="480" y="80" width="435" height="450" rx="12" fill="white" stroke="#dce3eb"/>
+<text x="500.0" y="109.0" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#273449">Redis — GET</text>
+<line x1="556.0" y1="472.0" x2="890.0" y2="472.0" stroke="#e8edf2" stroke-width="1"/>
+<text x="546.0" y="476.0" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">0.00</text>
+<line x1="556.0" y1="415.6" x2="890.0" y2="415.6" stroke="#e8edf2" stroke-width="1"/>
+<text x="546.0" y="419.6" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">40k</text>
+<line x1="556.0" y1="359.2" x2="890.0" y2="359.2" stroke="#e8edf2" stroke-width="1"/>
+<text x="546.0" y="363.2" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">80k</text>
+<line x1="556.0" y1="302.8" x2="890.0" y2="302.8" stroke="#e8edf2" stroke-width="1"/>
+<text x="546.0" y="306.8" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">120k</text>
+<line x1="556.0" y1="246.4" x2="890.0" y2="246.4" stroke="#e8edf2" stroke-width="1"/>
+<text x="546.0" y="250.4" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">160k</text>
+<line x1="556.0" y1="190.0" x2="890.0" y2="190.0" stroke="#e8edf2" stroke-width="1"/>
+<text x="546.0" y="194.0" text-anchor="end" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#64748b">200k</text>
+<line x1="556.0" y1="190.0" x2="556.0" y2="472.0" stroke="#8795a5" stroke-width="1"/>
+<line x1="556.0" y1="472.0" x2="890.0" y2="472.0" stroke="#8795a5" stroke-width="1"/>
+<text x="498" y="331.0" transform="rotate(-90 498 331.0)" font-family="Arial, sans-serif" font-size="12" fill="#475569">requisições/s</text>
+<text x="723.0" y="516.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="normal" fill="#475569">Clientes</text>
+<line x1="556.0" y1="472.0" x2="556.0" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="556.0" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">1</text>
+<line x1="667.3" y1="472.0" x2="667.3" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="667.3" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">2</text>
+<line x1="778.7" y1="472.0" x2="778.7" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="778.7" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">4</text>
+<line x1="890.0" y1="472.0" x2="890.0" y2="476.0" stroke="#8795a5" stroke-width="1"/>
+<text x="890.0" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#475569">8</text>
+<line x1="550.0" y1="436.5" x2="550.0" y2="437.4" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="546.0" y1="436.5" x2="554.0" y2="436.5" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="546.0" y1="437.4" x2="554.0" y2="437.4" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="661.3" y1="404.7" x2="661.3" y2="406.4" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="657.3" y1="404.7" x2="665.3" y2="404.7" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="657.3" y1="406.4" x2="665.3" y2="406.4" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="772.7" y1="267.3" x2="772.7" y2="274.0" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="768.7" y1="267.3" x2="776.7" y2="267.3" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="768.7" y1="274.0" x2="776.7" y2="274.0" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="884.0" y1="253.9" x2="884.0" y2="259.1" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="880.0" y1="253.9" x2="888.0" y2="253.9" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="880.0" y1="259.1" x2="888.0" y2="259.1" stroke="#2563a6" stroke-width="1.5"/>
+<line x1="550.0" y1="437.0" x2="661.3" y2="405.5" stroke="#2563a6" stroke-width="2.5"/>
+<line x1="661.3" y1="405.5" x2="772.7" y2="270.7" stroke="#2563a6" stroke-width="2.5"/>
+<line x1="772.7" y1="270.7" x2="884.0" y2="256.5" stroke="#2563a6" stroke-width="2.5"/>
+<circle cx="550.0" cy="437.0" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<circle cx="661.3" cy="405.5" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<circle cx="772.7" cy="270.7" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<circle cx="884.0" cy="256.5" r="5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<line x1="556.0" y1="436.5" x2="556.0" y2="437.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="552.0" y1="436.5" x2="560.0" y2="436.5" stroke="#e87524" stroke-width="1.5"/>
+<line x1="552.0" y1="437.9" x2="560.0" y2="437.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="667.3" y1="397.6" x2="667.3" y2="402.4" stroke="#e87524" stroke-width="1.5"/>
+<line x1="663.3" y1="397.6" x2="671.3" y2="397.6" stroke="#e87524" stroke-width="1.5"/>
+<line x1="663.3" y1="402.4" x2="671.3" y2="402.4" stroke="#e87524" stroke-width="1.5"/>
+<line x1="778.7" y1="284.7" x2="778.7" y2="289.4" stroke="#e87524" stroke-width="1.5"/>
+<line x1="774.7" y1="284.7" x2="782.7" y2="284.7" stroke="#e87524" stroke-width="1.5"/>
+<line x1="774.7" y1="289.4" x2="782.7" y2="289.4" stroke="#e87524" stroke-width="1.5"/>
+<line x1="890.0" y1="272.0" x2="890.0" y2="277.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="886.0" y1="272.0" x2="894.0" y2="272.0" stroke="#e87524" stroke-width="1.5"/>
+<line x1="886.0" y1="277.9" x2="894.0" y2="277.9" stroke="#e87524" stroke-width="1.5"/>
+<line x1="556.0" y1="437.2" x2="667.3" y2="400.0" stroke="#e87524" stroke-width="2.5"/>
+<line x1="667.3" y1="400.0" x2="778.7" y2="287.0" stroke="#e87524" stroke-width="2.5"/>
+<line x1="778.7" y1="287.0" x2="890.0" y2="274.9" stroke="#e87524" stroke-width="2.5"/>
+<rect x="551.0" y="432.2" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<rect x="662.3" y="395.0" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<rect x="773.7" y="282.0" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<rect x="885.0" y="269.9" width="10" height="10" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<line x1="562.0" y1="436.7" x2="562.0" y2="437.3" stroke="#218c55" stroke-width="1.5"/>
+<line x1="558.0" y1="436.7" x2="566.0" y2="436.7" stroke="#218c55" stroke-width="1.5"/>
+<line x1="558.0" y1="437.3" x2="566.0" y2="437.3" stroke="#218c55" stroke-width="1.5"/>
+<line x1="673.3" y1="398.0" x2="673.3" y2="400.9" stroke="#218c55" stroke-width="1.5"/>
+<line x1="669.3" y1="398.0" x2="677.3" y2="398.0" stroke="#218c55" stroke-width="1.5"/>
+<line x1="669.3" y1="400.9" x2="677.3" y2="400.9" stroke="#218c55" stroke-width="1.5"/>
+<line x1="784.7" y1="282.6" x2="784.7" y2="290.0" stroke="#218c55" stroke-width="1.5"/>
+<line x1="780.7" y1="282.6" x2="788.7" y2="282.6" stroke="#218c55" stroke-width="1.5"/>
+<line x1="780.7" y1="290.0" x2="788.7" y2="290.0" stroke="#218c55" stroke-width="1.5"/>
+<line x1="896.0" y1="270.2" x2="896.0" y2="278.8" stroke="#218c55" stroke-width="1.5"/>
+<line x1="892.0" y1="270.2" x2="900.0" y2="270.2" stroke="#218c55" stroke-width="1.5"/>
+<line x1="892.0" y1="278.8" x2="900.0" y2="278.8" stroke="#218c55" stroke-width="1.5"/>
+<line x1="562.0" y1="437.0" x2="673.3" y2="399.5" stroke="#218c55" stroke-width="2.5"/>
+<line x1="673.3" y1="399.5" x2="784.7" y2="286.3" stroke="#218c55" stroke-width="2.5"/>
+<line x1="784.7" y1="286.3" x2="896.0" y2="274.5" stroke="#218c55" stroke-width="2.5"/>
+<polygon points="562.0,432.0 557.0,442.0 567.0,442.0" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<polygon points="673.3,394.5 668.3,404.5 678.3,404.5" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<polygon points="784.7,281.3 779.7,291.3 789.7,291.3" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<polygon points="896.0,269.5 891.0,279.5 901.0,279.5" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<line x1="490.0" y1="130.0" x2="510.0" y2="130.0" stroke="#2563a6" stroke-width="2.5"/>
+<circle cx="500.0" cy="130.0" r="3.5" fill="#2563a6" stroke="white" stroke-width="1.5"/>
+<text x="517.0" y="134.0" text-anchor="start" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#273449">Docker VMM</text>
+<line x1="660.0" y1="130.0" x2="680.0" y2="130.0" stroke="#e87524" stroke-width="2.5"/>
+<rect x="666.5" y="126.5" width="7.0" height="7.0" fill="#e87524" stroke="white" stroke-width="1.5"/>
+<text x="687.0" y="134.0" text-anchor="start" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#273449">WSL2 2GB</text>
+<line x1="490.0" y1="150.0" x2="510.0" y2="150.0" stroke="#218c55" stroke-width="2.5"/>
+<polygon points="500.0,146.5 496.5,153.5 503.5,153.5" fill="#218c55" stroke="white" stroke-width="1.5"/>
+<text x="517.0" y="154.0" text-anchor="start" font-family="Arial, sans-serif" font-size="11" font-weight="normal" fill="#273449">WSL2 4GB</text>
+<text x="465.0" y="545.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="normal" fill="#64748b">Cada linha representa uma configuração; compare cores e marcadores pela legenda.</text>
+</svg>

@@ -55,7 +55,7 @@ py -3 Scripts\gerar_grafico_pc.py PC_8gb
 py -3 Scripts\gerar_grafico_pc.py PC_16gb
 ```
 
-O gerador calcula a média e o desvio-padrão amostral das dez repetições. Marcadores distintos e um pequeno deslocamento horizontal ajudam a identificar as séries. No painel de I/O, Docker VMM e WSL2 usam escalas independentes; o zoom do WSL2 está indicado no gráfico. Se os logs forem atualizados, gere novamente o CSV antes do SVG.
+O gerador calcula a média e o desvio-padrão amostral das dez repetições. Marcadores distintos e um pequeno deslocamento horizontal ajudam a identificar as séries. No painel de I/O, Docker VMM e WSL2 usam escalas independentes; o zoom do WSL2 está indicado no gráfico. Além do gráfico geral, é gerado um SVG dedicado ao Redis, com SET e GET em painéis separados para facilitar a comparação. Se os logs forem atualizados, gere novamente o CSV antes dos gráficos.
 
 ## Metodologia e limitações
 
@@ -68,8 +68,10 @@ Arquivos gerados:
 
 - [`PC_8gb CSV`](resultados_preliminares/PC_8gb/resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv)
 - [`PC_8gb gráfico`](resultados_preliminares/PC_8gb/grafico_pc_8gb.svg)
+- [`PC_8gb Redis`](resultados_preliminares/PC_8gb/grafico_redis_pc_8gb.svg)
 - [`PC_16gb CSV`](resultados_preliminares/PC_16gb/resultados_16gb_wsl2_vs_docker_vmm.csv)
 - [`PC_16gb gráfico`](resultados_preliminares/PC_16gb/grafico_pc_16gb.svg)
+- [`PC_16gb Redis`](resultados_preliminares/PC_16gb/grafico_redis_pc_16gb.svg)
 
 ## Funções internas dos scripts Python
 
@@ -114,6 +116,7 @@ Arquivos gerados:
 | `draw_error_bar` | Desenha a barra de erro de um desvio-padrão. |
 | `add_legend` | Desenha a legenda de cores, marcadores e tipos de linha. |
 | `draw_lines` | Desenha as séries de CPU, memória e Redis, incluindo médias e barras de erro. |
+| `render_redis` | Gera um gráfico Redis dedicado com painéis separados para SET e GET. |
 | `draw_io_subplot` | Desenha um conjunto de barras de I/O com a escala e os rótulos do painel. |
 | `draw_io` | Divide o I/O em painéis Docker VMM e WSL2 com escalas apropriadas para leitura. |
 | `render` | Monta o SVG completo com os quatro workloads e as legendas. |

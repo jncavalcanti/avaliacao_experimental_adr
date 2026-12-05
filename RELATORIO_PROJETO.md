@@ -61,6 +61,10 @@ O CSV e o gráfico contêm três séries: Docker VMM (4 GB), WSL2 (2 GB) e WSL2 
 
 ![Gráfico comparativo dos benchmarks no PC_16gb](resultados_preliminares/PC_16gb/grafico_pc_16gb.svg)
 
+Para facilitar a leitura do Redis, o gráfico dedicado separa as operações SET e GET:
+
+![Gráfico ampliado do Redis no PC_16gb](resultados_preliminares/PC_16gb/grafico_redis_pc_16gb.svg)
+
 ### CPU — eventos por segundo
 
 | Threads | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
@@ -150,6 +154,10 @@ O CSV e o gráfico contêm as quatro combinações: Docker VMM e WSL2 com 2 GB e
 | 8 | GET | 108.067,3 (3.192,6) | 106.418,9 (4.978,6) | 51.992,9 (2.715,4) | 52.960,5 (1.357,7) |
 
 ![Gráfico comparativo dos benchmarks no PC_8gb](resultados_preliminares/PC_8gb/grafico_pc_8gb.svg)
+
+O gráfico dedicado do Redis separa SET e GET e mostra apenas as quatro configurações:
+
+![Gráfico ampliado do Redis no PC_8gb](resultados_preliminares/PC_8gb/grafico_redis_pc_8gb.svg)
 
 No PC_8gb, os quatro cenários permitem comparar cada backend com 2 GB e 4 GB nominais. No Docker VMM, reduzir de 4 GB para 2 GB acompanhou queda de aproximadamente 4% a 6% no throughput de CPU com 4 e 8 threads, e de 20% a 27% no throughput de memória com 4 e 8 threads. A largura de banda de I/O foi cerca de 18% menor com 2 GB (113 MiB/s contra 138 MiB/s). Em Redis, as médias de 2 GB e 4 GB ficaram muito próximas, com diferenças de até 5%; interprete-as junto aos desvios-padrão. A configuração Docker VMM de 2 GB também superou WSL2 de 2 GB em CPU nas maiores concorrências e em Redis e I/O, enquanto throughput de memória ficou próximo. São tendências descritivas: a configuração Docker VMM foi registrada com 1024 MiB de swap, variável que deve ser controlada ou reconhecida na comparação.
 

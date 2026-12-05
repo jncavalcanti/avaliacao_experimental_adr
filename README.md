@@ -1,6 +1,6 @@
 # Avaliação experimental: Docker VMM e WSL2
 
-Este repositório reúne scripts e resultados para comparar workloads de CPU, memória, I/O e Redis executados pelo Docker Desktop. Os dois conjuntos (`PC_8gb` e `PC_16gb`) incluem Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB). A comparação principal entre backends é padronizada em 4 GB de RAM e 4 vCPUs: WSL2 (4 GB) versus Docker VMM (4 GB); WSL2 (2 GB) é uma configuração adicional.
+Este repositório reúne scripts e resultados para comparar workloads de CPU, memória, I/O e Redis executados pelo Docker Desktop. O `PC_16gb` inclui Docker VMM (2 GB e 4 GB) e WSL2 (2 GB e 4 GB); o `PC_8gb` inclui Docker VMM (4 GB) e WSL2 (2 GB e 4 GB). A comparação principal entre backends é padronizada em 4 GB de RAM e 4 vCPUs: WSL2 (4 GB) versus Docker VMM (4 GB); as configurações de 2 GB são adicionais.
 
 ## Requisitos
 
@@ -48,9 +48,9 @@ py -3 Scripts\gerar_csv_benchmarks.py PC_8gb
 py -3 Scripts\gerar_csv_benchmarks.py PC_16gb
 ```
 
-`Scripts\gerar_csv_benchmarks.py` processa os logs atuais: Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB) em ambas as máquinas. `Scripts\gerar_csv_16gb.py` continua disponível como atalho compatível para gerar o CSV do PC_16gb. Cada conjunto atual tem 390 logs (130 por configuração) e gera 3.480 linhas de dados, além do cabeçalho, no CSV.
+`Scripts\gerar_csv_benchmarks.py` processa os cenários disponíveis em cada máquina. No `PC_16gb`, coleta Docker VMM (2 GB e 4 GB) e WSL2 (2 GB e 4 GB), totalizando 520 logs e 4.640 linhas de dados, além do cabeçalho, no CSV. As pastas Docker VMM (2 GB) podem estar diretamente em `PC_16gb` ou dentro de `PC_16gb\Docker VMM`; se estiverem simultaneamente nos dois locais para o mesmo workload, o gerador sinaliza a ambiguidade em vez de duplicar dados. No `PC_8gb`, são 390 logs e 3.480 linhas. `Scripts\gerar_csv_16gb.py` continua disponível como atalho para gerar o CSV do PC_16gb.
 
-Os CSVs contêm máquina, backend, memória configurada, workload, repetição, concorrência/threads, métrica, valor e unidade. Os CSVs e gráficos do PC_16gb contêm as três séries acima; a análise comparativa principal usa somente o par WSL2 (4 GB) e Docker VMM (4 GB). Métricas ausentes nos logs ficam vazias, não são convertidas em zero. No I/O, largura de banda e IOPS são agregadas entre os dois jobs do fio; latências e percentis são identificados por job.
+Os CSVs contêm máquina, backend, memória configurada, workload, repetição, concorrência/threads, métrica, valor e unidade. O CSV e o gráfico do PC_16gb contêm quatro séries: Docker VMM (2 GB e 4 GB) e WSL2 (2 GB e 4 GB); a análise comparativa principal usa somente o par WSL2 (4 GB) e Docker VMM (4 GB). Métricas ausentes nos logs ficam vazias, não são convertidas em zero. No I/O, largura de banda e IOPS são agregadas entre os dois jobs do fio; latências e percentis são identificados por job.
 
 Gere os gráficos SVG a partir dos CSVs:
 
@@ -59,7 +59,7 @@ py -3 Scripts\gerar_grafico_pc.py PC_8gb
 py -3 Scripts\gerar_grafico_pc.py PC_16gb
 ```
 
-O gerador calcula a média e o desvio-padrão amostral das dez repetições. Marcadores distintos e um pequeno deslocamento horizontal ajudam a identificar as três séries. No painel de I/O, Docker VMM e WSL2 usam escalas independentes; o zoom do WSL2 está indicado no gráfico. Se os logs forem atualizados, gere novamente o CSV antes do SVG.
+O gerador calcula a média e o desvio-padrão amostral das dez repetições. Marcadores distintos e um pequeno deslocamento horizontal ajudam a identificar as séries. No painel de I/O, Docker VMM e WSL2 usam escalas independentes, com valores numéricos sobre cada barra. Se os logs forem atualizados, gere novamente o CSV antes do SVG.
 
 ## Metodologia e limitações
 
@@ -131,6 +131,7 @@ Os resultados estão organizados por máquina e backend. Cada pasta de backend c
 resultados_preliminares/
 ├── PC_16gb/
 │   ├── Docker VMM/                 # logs Docker VMM (4 GB)
+│   ├── resultados_docker_vmm_2gb_*/ # logs Docker VMM (2 GB), na raiz ou em Docker VMM/
 │   ├── WSL2/                       # logs WSL2 (2 GB e 4 GB)
 │   ├── resultados_16gb_wsl2_vs_docker_vmm.csv
 │   └── grafico_pc_16gb.svg
@@ -141,4 +142,4 @@ resultados_preliminares/
     └── grafico_pc_8gb.svg
 ```
 
-Cada máquina tem atualmente 390 logs de benchmark: 130 por configuração, distribuídos em 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis. Os CSVs correspondentes têm 3.480 linhas de dados cada. O relatório com tabelas, gráficos e interpretação está em [`RELATORIO_PROJETO.md`](RELATORIO_PROJETO.md).
+No PC_16gb há 520 logs de benchmark: 130 por configuração, distribuídos em 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis. Seu CSV tem 4.640 linhas de dados. O PC_8gb tem 390 logs e 3.480 linhas no CSV. O relatório com tabelas, gráficos e interpretação está em [`RELATORIO_PROJETO.md`](RELATORIO_PROJETO.md).

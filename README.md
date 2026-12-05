@@ -12,7 +12,7 @@ Antes das rodadas comparativas, configure o ambiente para 4 vCPUs e 4 GB de RAM 
 
 ## Scripts de benchmark
 
-Os scripts unificados chamam o Docker CLI. Execute-os no PowerShell, a partir da pasta de resultados da máquina que está sendo testada, por exemplo `resultados_preliminares\PC_8gb`.
+Os scripts PowerShell unificados chamam o Docker CLI. Execute-os no PowerShell a partir da pasta do backend dentro da pasta da máquina, por exemplo `resultados_preliminares\PC_8gb\WSL2` ou `resultados_preliminares\PC_8gb\Docker VMM`. Os logs são gravados no diretório de trabalho atual.
 
 | Script | Função |
 |---|---|
@@ -21,19 +21,23 @@ Os scripts unificados chamam o Docker CLI. Execute-os no PowerShell, a partir da
 | `Scripts\Unificado\executar_io_bound.ps1` | Executa fio 10 vezes para leitura/escrita aleatória, arquivo de 256 MiB, blocos de 4 KiB, dois jobs, fila de profundidade 16 e duração de 20 segundos. |
 | `Scripts\Unificado\executar_redis_cloud_native.ps1` | Inicia um container Redis temporário e executa `redis-benchmark` para SET e GET, 100.000 requisições e concorrência de 1, 2, 4 e 8 clientes. O container é removido ao final de cada teste. |
 | `Scripts\Unificado\DockerBenchmark.ps1` | Define a função comum `Invoke-DockerBenchmark`, que executa o Docker CLI, salva a saída no log indicado e sinaliza falhas pelo código de saída. |
+| `Scripts\gerar_csv_benchmarks.py` | Processa os logs de `PC_8gb` ou `PC_16gb` e gera o CSV correspondente. |
+| `Scripts\gerar_csv_16gb.py` | Atalho compatível que gera o CSV de `PC_16gb`. |
+| `Scripts\gerar_grafico_pc.py` | Gera o gráfico SVG a partir do CSV de `PC_8gb` ou `PC_16gb`. |
 
-O parâmetro obrigatório `-Cenario` aceita letras, números, hífen e sublinhado. Ele compõe os nomes das pastas `resultados_<cenario>_cpu`, `resultados_<cenario>_memoria`, `resultados_<cenario>_io` e `resultados_<cenario>_redis`. Uma nova execução usando o mesmo cenário pode sobrescrever os logs correspondentes.
+O parâmetro obrigatório `-Cenario` aceita letras, números, hífen e sublinhado. Ele compõe os nomes das pastas `resultados_<cenario>_cpu`, `resultados_<cenario>_memoria`, `resultados_<cenario>_io` e `resultados_<cenario>_redis` dentro do diretório de trabalho atual. Uma nova execução usando o mesmo cenário pode sobrescrever os logs correspondentes.
 
-Exemplo de execução para WSL2 com 2 GB, partindo da pasta `resultados_preliminares\PC_8gb`:
+Exemplo de execução para WSL2 com 2 GB, partindo da raiz do repositório:
 
 ```powershell
-& ..\..\Scripts\Unificado\executar_cpu_bound.ps1 -Cenario wsl2_2gb
-& ..\..\Scripts\Unificado\executar_memory_bound.ps1 -Cenario wsl2_2gb
-& ..\..\Scripts\Unificado\executar_io_bound.ps1 -Cenario wsl2_2gb
-& ..\..\Scripts\Unificado\executar_redis_cloud_native.ps1 -Cenario wsl2_2gb
+Set-Location resultados_preliminares\PC_8gb\WSL2
+& ..\..\..\Scripts\Unificado\executar_cpu_bound.ps1 -Cenario wsl2_2gb
+& ..\..\..\Scripts\Unificado\executar_memory_bound.ps1 -Cenario wsl2_2gb
+& ..\..\..\Scripts\Unificado\executar_io_bound.ps1 -Cenario wsl2_2gb
+& ..\..\..\Scripts\Unificado\executar_redis_cloud_native.ps1 -Cenario wsl2_2gb
 ```
 
-Para outra configuração, altere primeiro o backend/recursos no Docker Desktop ou `.wslconfig` e use outro valor em `-Cenario`, como `wsl2_4gb` ou `docker_vmm_4gb`.
+Para outra configuração, altere primeiro o backend/recursos no Docker Desktop ou `.wslconfig`, mude para a pasta correspondente (`WSL2` ou `Docker VMM`) e use outro valor em `-Cenario`, como `wsl2_4gb` ou `docker_vmm_4gb`.
 
 ## Gerar CSVs e gráficos
 
@@ -44,7 +48,7 @@ py -3 Scripts\gerar_csv_benchmarks.py PC_8gb
 py -3 Scripts\gerar_csv_benchmarks.py PC_16gb
 ```
 
-`Scripts\gerar_csv_16gb.py` processa os logs do PC_16gb: Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB). `Scripts\gerar_csv_benchmarks.py` processa os mesmos cenários do PC_8gb. Cada conjunto atual tem 390 logs (130 por configuração) e gera 3.480 linhas de dados no CSV.
+`Scripts\gerar_csv_benchmarks.py` processa os logs atuais: Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB) em ambas as máquinas. `Scripts\gerar_csv_16gb.py` continua disponível como atalho compatível para gerar o CSV do PC_16gb. Cada conjunto atual tem 390 logs (130 por configuração) e gera 3.480 linhas de dados, além do cabeçalho, no CSV.
 
 Os CSVs contêm máquina, backend, memória configurada, workload, repetição, concorrência/threads, métrica, valor e unidade. Os CSVs e gráficos do PC_16gb contêm as três séries acima; a análise comparativa principal usa somente o par WSL2 (4 GB) e Docker VMM (4 GB). Métricas ausentes nos logs ficam vazias, não são convertidas em zero. No I/O, largura de banda e IOPS são agregadas entre os dois jobs do fio; latências e percentis são identificados por job.
 
@@ -119,6 +123,22 @@ Arquivos gerados:
 | `render` | Monta o SVG completo com os quatro workloads e as legendas. |
 | `print_summary` | Exibe no terminal as médias das métricas representadas. |
 
-## Resultados e relatório
+## Estrutura dos resultados
 
-Os resultados brutos ficam em `resultados_preliminares\PC_8gb` e `resultados_preliminares\PC_16gb`, organizados por máquina, plataforma e workload. O relatório com tabelas, gráficos e interpretação está em [`RELATORIO_PROJETO.md`](RELATORIO_PROJETO.md).
+Os resultados estão organizados por máquina e backend. Cada pasta de backend contém os diretórios de logs dos workloads (`cpu`, `memoria`, `io` e `redis`); em WSL2, os diretórios identificam também a configuração de memória (`2gb` ou `4gb`).
+
+```text
+resultados_preliminares/
+├── PC_16gb/
+│   ├── Docker VMM/                 # logs Docker VMM (4 GB)
+│   ├── WSL2/                       # logs WSL2 (2 GB e 4 GB)
+│   ├── resultados_16gb_wsl2_vs_docker_vmm.csv
+│   └── grafico_pc_16gb.svg
+└── PC_8gb/
+    ├── Docker VMM/                 # logs Docker VMM (4 GB)
+    ├── WSL2/                       # logs WSL2 (2 GB e 4 GB)
+    ├── resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv
+    └── grafico_pc_8gb.svg
+```
+
+Cada máquina tem atualmente 390 logs de benchmark: 130 por configuração, distribuídos em 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis. Os CSVs correspondentes têm 3.480 linhas de dados cada. O relatório com tabelas, gráficos e interpretação está em [`RELATORIO_PROJETO.md`](RELATORIO_PROJETO.md).

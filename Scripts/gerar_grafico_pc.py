@@ -46,6 +46,18 @@ COLORS = {
     "WSL2 4GB SET": "#218c55",
     "WSL2 4GB GET": "#67bd88",
 }
+REDIS_COLORS = {
+    "Docker VMM 2GB": "#5b9bd5",
+    "Docker VMM 4GB": "#2563a6",
+    "WSL2 2GB": "#e87524",
+    "WSL2 4GB": "#218c55",
+}
+REDIS_MARKER_SHAPES = {
+    "Docker VMM 2GB": "diamond",
+    "Docker VMM 4GB": "circle",
+    "WSL2 2GB": "square",
+    "WSL2 4GB": "triangle",
+}
 
 
 def average(values):
@@ -280,10 +292,10 @@ def draw_error_bar(parts, x, y, sd, scale, color):
     )
 
 
-def add_legend(parts, entries, x, y, columns=2):
+def add_legend(parts, entries, x, y, columns=2, column_width=160):
     for index, (label, color, dashed) in enumerate(entries):
         column, row = index % columns, index // columns
-        lx, ly = x + column * 160, y + row * 20
+        lx, ly = x + column * column_width, y + row * 20
         parts.append(line(lx, ly, lx + 20, ly, color, 2.5, "5 4" if dashed else None))
         legend_platform = label
         for operation in (" GET", " SET"):
@@ -295,7 +307,27 @@ def add_legend(parts, entries, x, y, columns=2):
         parts.append(text(lx + 27, ly + 4, label, 11, "start"))
 
 
-def draw_lines(data, kind, title, ylabel, x_values, x_label, x, y, width, height, series):
+def draw_lines(
+    data,
+    kind,
+    title,
+    ylabel,
+    x_values,
+    x_label,
+    x,
+    y,
+    width,
+    height,
+    series,
+    *,
+    series_colors=None,
+    series_shapes=None,
+    legend_labels=None,
+    legend_columns=None,
+    legend_start_offset=None,
+    legend_column_width=160,
+    axis_maximum=None,
+):
     largest = max(
         average(
             data[kind][platform][x_value]
@@ -310,15 +342,23 @@ def draw_lines(data, kind, title, ylabel, x_values, x_label, x, y, width, height
         for platform, metric in series
         for x_value in x_values
     )
-    maximum = math.ceil(largest * 1.12 / (10 ** math.floor(math.log10(largest)))) * (10 ** math.floor(math.log10(largest)))
+    maximum = axis_maximum or math.ceil(largest * 1.12 / (10 ** math.floor(math.log10(largest)))) * (10 ** math.floor(math.log10(largest)))
     parts, bounds, positions = panel_base(x, y, width, height, title, ylabel, maximum, x_values, x_label)
     left, top, right, bottom = bounds
     scale = (bottom - top) / maximum
     platform_order = tuple(dict.fromkeys(platform for platform, _ in series))
     for platform, metric in series:
-        color = COLORS[f"{platform} {metric}"] if metric else COLORS[platform]
+        color = (
+            series_colors[platform]
+            if series_colors is not None
+            else COLORS[f"{platform} {metric}"] if metric else COLORS[platform]
+        )
         offset = (platform_order.index(platform) - (len(platform_order) - 1) / 2) * 6
-        shape = marker_shape(platform)
+        shape = (
+            series_shapes[platform]
+            if series_shapes is not None
+            else marker_shape(platform)
+        )
         points = []
         for x_value in x_values:
             values = data[kind][platform][x_value] if metric is None else data[kind][platform][(x_value, metric)]
@@ -336,28 +376,98 @@ def draw_lines(data, kind, title, ylabel, x_values, x_label, x, y, width, height
                     second[1],
                     color,
                     2.5,
-                    "6 4" if metric == "GET" else None,
+                    "6 4" if metric == "GET" and series_colors is None else None,
                 )
             )
         for px, py in points:
             parts.append(marker(px, py, color, shape))
     legend_y = y + 50
-    legend_columns = min(len(series), 4)
+    legend_columns = legend_columns or min(len(series), 4)
     add_legend(
         parts,
         [
             (
-                f"{platform} {metric}" if metric else platform,
-                COLORS[f"{platform} {metric}"] if metric else COLORS[platform],
+                legend_labels[index]
+                if legend_labels is not None
+                else f"{platform} {metric}" if metric else platform,
+                series_colors[platform]
+                if series_colors is not None
+                else COLORS[f"{platform} {metric}"] if metric else COLORS[platform],
                 metric == "GET",
             )
-            for platform, metric in series
+            for index, (platform, metric) in enumerate(series)
         ],
-        x + (10 if legend_columns > 2 else 115),
+        x
+        + (
+            legend_start_offset
+            if legend_start_offset is not None
+            else 10 if legend_columns > 2 else 115
+        ),
         legend_y,
         columns=legend_columns,
+        column_width=legend_column_width,
     )
     return parts
+
+
+def render_redis(data, platforms, pc):
+    width, height = 930, 560
+    largest = max(
+        average(data["redis"][platform][(clients, operation)])[0]
+        + average(data["redis"][platform][(clients, operation)])[1]
+        for platform in platforms
+        for clients in THREADS
+        for operation in ("SET", "GET")
+    )
+    axis_maximum = math.ceil(largest * 1.12 / 25000) * 25000
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="#f3f6fa"/>',
+        text(width / 2, 43, f"Desempenho do Redis — {pc}", 27, weight="bold", color="#172b4d"),
+        text(
+            width / 2,
+            70,
+            "SET e GET separados; média de 10 repetições; barras de erro = desvio-padrão",
+            14,
+            color="#526175",
+        ),
+    ]
+    for operation, x in (("SET", 15), ("GET", 480)):
+        parts.extend(
+            draw_lines(
+                data,
+                "redis",
+                f"Redis — {operation}",
+                "requisições/s",
+                THREADS,
+                "Clientes",
+                x,
+                80,
+                435,
+                450,
+                [(platform, operation) for platform in platforms],
+                series_colors=REDIS_COLORS,
+                series_shapes=REDIS_MARKER_SHAPES,
+                legend_labels=platforms,
+                legend_columns=2,
+                legend_start_offset=10,
+                legend_column_width=170,
+                axis_maximum=axis_maximum,
+            )
+        )
+    parts.extend(
+        [
+            text(
+                width / 2,
+                545,
+                "Cada linha representa uma configuração; compare cores e marcadores pela legenda.",
+                12,
+                color="#64748b",
+            ),
+            "</svg>",
+        ]
+    )
+    return "\n".join(parts)
 
 
 def draw_io_subplot(parts, data, platforms, left, right, top, bottom, maximum):
@@ -509,14 +619,29 @@ if __name__ == "__main__":
         description="Gera gráficos comparativos a partir do CSV de PC_8gb ou PC_16gb."
     )
     parser.add_argument("pc", choices=("PC_8gb", "PC_16gb"), nargs="?", default="PC_8gb")
+    parser.add_argument(
+        "--redis-only",
+        action="store_true",
+        help="Gera somente o gráfico dedicado do Redis.",
+    )
     args = parser.parse_args()
     results = ROOT / "resultados_preliminares" / args.pc
-    output = results / f"grafico_{args.pc.lower()}.svg"
+    output = results / f"grafico_redis_{args.pc.lower()}.svg"
     csv_path = results / CSV_NAMES[args.pc]
     csv_rows = load_csv_rows(csv_path, args.pc)
     platforms = available_platforms(csv_rows, args.pc)
     benchmark_data = collect_data(csv_rows, args.pc, platforms)
-    output.write_text(render(benchmark_data, platforms, args.pc), encoding="utf-8")
-    print(f"Gráfico salvo em: {output}")
+    if args.redis_only:
+        output.write_text(render_redis(benchmark_data, platforms, args.pc), encoding="utf-8")
+        print(f"Gráfico Redis salvo em: {output}")
+    else:
+        standard_output = results / f"grafico_{args.pc.lower()}.svg"
+        standard_output.write_text(
+            render(benchmark_data, platforms, args.pc),
+            encoding="utf-8",
+        )
+        output.write_text(render_redis(benchmark_data, platforms, args.pc), encoding="utf-8")
+        print(f"Gráfico salvo em: {standard_output}")
+        print(f"Gráfico Redis salvo em: {output}")
     print(f"CSV utilizado: {csv_path}")
     print_summary(benchmark_data, platforms)

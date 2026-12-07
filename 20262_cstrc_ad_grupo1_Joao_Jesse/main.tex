@@ -61,14 +61,53 @@ Foram analisados 1.040 logs: 520 do PC\_8gb e 520 do PC\_16gb. Cada computador c
 Host & Informações disponíveis & Configurações analisadas\\
 \hline
 PC\_8gb & 8 GB de RAM; AMD Ryzen 5 7520U, 4 núcleos e 8 processadores lógicos. Windows 11 Home foi identificado após as rodadas; a versão histórica não foi registrada. & Docker VMM e WSL 2 com limites nominais de 2 GB e 4 GB.\\
-PC\_16gb & A coleta atual complementar o identifica como Acer Aspire AG15-71P, Intel Core i5-13420H e 16 GiB. Esses dados atuais não comprovam as especificações durante os benchmarks; versões históricas, datas e outras condições por rodada não foram registradas. & Docker VMM e WSL 2 com limites nominais de 2 GB e 4 GB.\\
+PC\_16gb & Coleta atual: Acer Aspire AG15-71P, Intel Core i5-13420H e 16 GiB. Não comprova as especificações durante os benchmarks. & Docker VMM e WSL 2, cenários nominais de 2 GB e 4 GB.\\
 \hline
 \end{tabular}
 \end{table}
 
-Segundo confirmação do autor, no PC\_16gb foram executadas duas baterias Docker VMM, ambas com 4 CPUs: uma configurada com 4 GB de memória e outra com limite de memória de 2,6 GiB e 1.024 MiB de swap nos recursos do Docker Desktop. No WSL 2, foram executadas duas baterias com \texttt{processors=4} no \texttt{.wslconfig}: uma com \texttt{memory=2GB} e outra com \texttt{memory=4GB}. Os cenários nominais de 4 GB e 4 vCPUs constituem a comparação principal entre backends; os cenários de 2 GB são análise complementar de restrição de memória. Os scripts não aplicam esses limites nem verificam a configuração efetiva durante cada execução. Os valores configurados são uma confirmação do autor, não uma captura automática associada a cada log. Os limites de CPU, memória e swap do Docker Desktop e do \texttt{.wslconfig} foram ajustados manualmente entre as baterias de teste no Windows 11, porém não foram capturados automaticamente nos arquivos de log durante cada rodada. Assim, a configuração não permite controlar ou reconstruir todas as condições por execução.
+Uma coleta complementar do PC\_16gb foi realizada em 6 de dezembro de 2026. A Tabela~\ref{tab:pc16-ambiente-atual} resume o estado do computador observado nessa data. Esses dados caracterizam o ambiente atual, não comprovam quais eram as especificações ou versões durante as baterias de benchmark.
 
-Na rodada Docker VMM de 2 GB do PC\_8gb, uma captura da interface registrou 2.064 MiB de memória e 1.024 MiB de swap. A documentação atual do Docker informa uma alocação mínima de 4 GB para Docker VMM e que uma configuração inferior pode ser elevada pelo produto \cite{docker-vmm}. Como a versão histórica não foi registrada, a captura é evidência da configuração observada, mas não confirma o limite efetivo visto pelos contêineres nem a compatibilidade daquela versão. Esse cenário deve ser revalidado antes de ser interpretado como comparação controlada de memória.
+\begin{table}[htbp]
+\centering
+\caption{PC\_16gb: especificações e versões observadas na coleta atual de 6 de dezembro de 2026}
+\label{tab:pc16-ambiente-atual}
+\scriptsize
+\begin{tabular}{p{3.1cm}p{10.7cm}}
+\hline
+Item & Valor observado; não é evidência histórica das rodadas\\
+\hline
+Computador e CPU & Acer Aspire AG15-71P; Intel Core i5-13420H, 8 núcleos físicos e 12 lógicos. Frequência máxima WMI reportada: 2.100 MHz, não medida durante os benchmarks.\\
+Memória e armazenamento & 1 módulo de 16 GiB, fabricante Zilia Technologies, modelo \texttt{ZMS5WMC8C2J0B46SPG}; velocidade reportada de 5.600 MHz e configurada de 5.200 MHz. SSD NVMe HFS512GEJ9X110N, aproximadamente 512 GB.\\
+BIOS/UEFI & Versão V1.11, data reportada 2 de outubro de 2025. Estado da virtualização no firmware não confirmado: WMI reportou \texttt{VirtualizationFirmwareEnabled=False} e \texttt{HypervisorPresent=True}.\\
+Windows & Windows 11 Home Single Language, 64 bits, build 26300 (WSL reporta 10.0.26300.9974).\\
+Docker & Docker Desktop 4.100.0 (246961), CLI e Engine 29.9.3; kernel Linux do Engine \texttt{7.0.14-linuxkit}.\\
+WSL & WSL 3.0.5.0; kernel \texttt{6.18.58.1-1}.\\
+Configuração observada & \texttt{.wslconfig} atual: \texttt{memory=4GB} e \texttt{processors=4}. O Engine ativo reportou 4 CPUs e 2.683.113.472 bytes de memória (aproximadamente 2,50 GiB). São leituras atuais e não devem ser atribuídas a uma bateria histórica.\\
+\hline
+\end{tabular}
+\end{table}
+
+Segundo confirmação do autor, os recursos foram ajustados manualmente entre as baterias, conforme a Tabela~\ref{tab:pc16-configuracoes}. Os cenários de 4 GB e 4 vCPUs formam a comparação principal; os de 2 GB são complementares. Os scripts não aplicam esses limites nem verificam os recursos efetivos durante cada execução. A confirmação do autor documenta os valores configurados, mas não é uma captura automática associada a cada log.
+
+\begin{table}[htbp]
+\centering
+\caption{Configurações das baterias do PC\_16gb informadas pelo autor}
+\label{tab:pc16-configuracoes}
+\scriptsize
+\begin{tabular}{p{2.5cm}p{4.3cm}p{2.1cm}p{4.7cm}}
+\hline
+Cenário & CPU e memória configuradas & Swap & Evidência e ressalva\\
+\hline
+Docker VMM, nominal 2 GB & 4 CPUs; limite de 2,6 GiB & 1.024 MiB & Confirmação do autor; abaixo do mínimo de 4 GB indicado na documentação atual.\\
+Docker VMM, 4 GB & 4 CPUs; 4 GB & Não informado & Confirmação do autor; não capturada automaticamente nos logs.\\
+WSL 2, 2 GB & \texttt{processors=4}; \texttt{memory=2GB} & Não informado & Confirmação do autor; não capturada automaticamente nos logs.\\
+WSL 2, 4 GB & \texttt{processors=4}; \texttt{memory=4GB} & Não informado & Confirmação do autor; não capturada automaticamente nos logs.\\
+\hline
+\end{tabular}
+\end{table}
+
+No PC\_16gb, a configuração Docker VMM nominal de 2 GB foi informada como limite de 2,6 GiB e 1.024 MiB de swap; no PC\_8gb, uma captura da interface registrou 2.064 MiB de memória e 1.024 MiB de swap. Ambos os limites de memória ficam abaixo dos 4 GB mínimos indicados na documentação atual do Docker VMM, que também informa que uma configuração inferior pode ser elevada pelo produto \cite{docker-vmm}. Como as versões históricas não foram registradas, essas informações documentam o que foi informado ou observado, mas não comprovam o limite efetivo visto pelos contêineres nem a compatibilidade daquela versão. Os dois cenários devem ser revalidados antes de serem interpretados como comparações controladas de memória.
 
 \subsection{Workloads e métricas}
 
@@ -175,7 +214,7 @@ Dentro do Docker VMM, a redução nominal de 4 GB para 2 GB coincidiu com queda 
 
 Os dados indicam que a diferença observada depende do workload e da concorrência. A grande diferença de I/O aparece em um teste com bind mount em diretório do host, logo não deve ser generalizada para armazenamento interno de contêineres ou para todo tipo de operação de disco. Em CPU e memória, os resultados variam por host e nível de concorrência; em Redis, o aumento de clientes não produz a mesma ordenação entre backends em todos os níveis.
 
-O teste Redis é uma carga sintética local. Não representa necessariamente uma aplicação com persistência, dados, rede externa ou padrão de comandos diferente. Da mesma forma, sysbench e fio não medem diretamente o desempenho de uma aplicação completa. Os resultados entre PC\_8gb e PC\_16gb também não isolam o efeito da RAM, pois as especificações do segundo computador e diversas condições históricas não foram registradas.
+O teste Redis é uma carga sintética local. Não representa necessariamente uma aplicação com persistência, dados, rede externa ou padrão de comandos diferente. Da mesma forma, sysbench e fio não medem diretamente o desempenho de uma aplicação completa. As especificações atuais do PC\_16gb estão documentadas, mas não comprovam o hardware ou software em uso durante as baterias; os dois computadores também diferem em fatores além da RAM, e várias condições históricas não foram registradas.
 
 \section{Ameaças à validade}
 

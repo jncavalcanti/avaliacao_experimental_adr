@@ -22,11 +22,11 @@ João Pessoa -- PB -- Brasil\\
 \maketitle
 
 \begin{abstract}
-This paper presents a descriptive comparison of Docker VMM and WSL 2 on two Windows computers, PC\_8gb and PC\_16gb. The current dataset covers CPU, memory, I/O, and Redis workloads under a nominal configuration of 4 GB RAM and 4 vCPUs, set outside the benchmark scripts. Each of the four host/backend groups has five repetitions, one or four containers, and concurrency levels 1, 2, 4, and 8. The consolidated CSV contains 93,865 rows. Throughput is aggregated across container instances within each run; therefore, four-container results also represent more total work. The results are descriptive and do not establish statistical significance or isolate causal effects of memory, backend, or host hardware.
+This paper presents a descriptive comparison of Docker VMM and WSL 2 on two Windows computers, PC\_8gb and PC\_16gb. The current dataset covers CPU, memory, I/O, and Redis workloads under a nominal configuration of 4 GB RAM and 4 vCPUs, set outside the benchmark scripts. Each of the four host/backend groups has five repetitions, one or four containers, and concurrency levels 1, 2, 4, and 8, for 640 execution runs. The consolidated CSV contains 93,865 rows, including throughput, latency, host/backend telemetry, execution timing, and post-run Redis memory measurements. Four-container throughput is aggregated across instances and represents more total work than the one-container condition. The results are descriptive and do not establish statistical significance or isolate causal effects of memory, backend, or host hardware.
 \end{abstract}
 
 \begin{resumo}
-Este artigo apresenta uma comparação descritiva entre Docker VMM e WSL 2 em dois computadores Windows, PC\_8gb e PC\_16gb. O conjunto atual abrange workloads de CPU, memória, I/O e Redis em uma configuração nominal de 4 GB de RAM e 4 vCPUs, definida fora dos scripts de benchmark. Cada um dos quatro grupos máquina/backend contém cinco repetições, um ou quatro containers e níveis de concorrência 1, 2, 4 e 8. O CSV consolidado contém 93.865 linhas. O throughput é agregado entre as instâncias de containers em cada execução; portanto, os resultados com quatro containers também representam mais trabalho total. Os resultados são descritivos e não demonstram significância estatística nem isolam efeitos causais de memória, backend ou hardware do computador.
+Este artigo apresenta uma comparação descritiva entre Docker VMM e WSL 2 em dois computadores Windows, PC\_8gb e PC\_16gb. O conjunto atual abrange workloads de CPU, memória, I/O e Redis em uma configuração nominal de 4 GB de RAM e 4 vCPUs, definida fora dos scripts de benchmark. Cada um dos quatro grupos máquina/backend contém cinco repetições, um ou quatro containers e níveis de concorrência 1, 2, 4 e 8, totalizando 640 execuções. O CSV consolidado contém 93.865 linhas com throughput, latência, telemetria do host/backend, tempos de execução e métricas Redis posteriores ao teste. O throughput de quatro containers é agregado entre instâncias e representa mais trabalho total que a condição de um container. Os resultados são descritivos e não demonstram significância estatística nem isolam efeitos causais de memória, backend ou hardware do computador.
 \end{resumo}
 
 \section{Introdução}
@@ -36,6 +36,15 @@ O Windows permite executar workloads Linux por diferentes caminhos de virtualiza
 Este estudo descreve resultados de workloads sintéticos de CPU, memória e I/O, além de um benchmark Redis local, comparando Docker VMM e WSL 2 em dois computadores. O escopo atual usa uma configuração nominal comum de 4 GB de RAM e 4 vCPUs, com uma ou quatro instâncias de benchmark e cinco repetições. A análise observa como o throughput agregado varia por workload, backend, computador, concorrência e número de containers, sem atribuir causalidade às diferenças observadas.
 
 Não foram avaliados Hyper-V nem desempenho de rede entre máquinas. O estudo também não trata a variação de containers como uma comparação de trabalho constante: quatro containers executam quatro instâncias independentes, ampliando a quantidade total de trabalho.
+
+\subsection{Questões de pesquisa}
+
+A análise é organizada em três questões descritivas:
+\begin{enumerate}
+\item Como variam throughput e latências dos workloads entre os grupos de computador/backend?
+\item Como o throughput agregado e as métricas de execução mudam ao passar de um para quatro containers?
+\item Que contexto adicional é fornecido pela telemetria do host/backend e pelas métricas de memória do Redis?
+\end{enumerate}
 
 \section{Contexto e ferramentas}
 
@@ -75,33 +84,35 @@ Cada grupo contém quatro workloads, cinco repetições, dois tamanhos de execu�
 \small
 \begin{tabular}{p{2.1cm}p{10.2cm}}
 \hline
-Workload & Ferramenta, concorrência e medida\\
+Workload & Configuração medida\\
 \hline
-CPU & \texttt{sysbench}; 1, 2, 4 ou 8 threads; throughput de eventos por segundo agregado entre containers.\\
-Memória & \texttt{sysbench}; 1, 2, 4 ou 8 threads; cada container transfere 10.240 MiB; throughput de escrita agregado.\\
-I/O & \texttt{fio}; 1, 2, 4 ou 8 jobs; leitura e escrita medidas em JSON; volume Docker usado por padrão no conjunto atual.\\
-Redis & \texttt{redis-benchmark}; 1, 2, 4 ou 8 clientes por container; 500.000 requisições; operações SET e GET. Cada instância usa um servidor Redis e um cliente de benchmark em containers separados.\\
+CPU & \texttt{sysbench cpu}, \texttt{cpu-max-prime=20000}, medição de 30 s após aquecimento separado de 5 s; 1, 2, 4 ou 8 threads por container. Consolida eventos/s e histograma de latência.\\
+Memória & \texttt{sysbench memory}, bloco de 1024 KiB e 10.240 MiB transferidos por container, sem limite de tempo; aquecimento separado de 1.024 MiB; 1, 2, 4 ou 8 threads. Consolida throughput e latência de escrita.\\
+I/O & \texttt{fio} com \texttt{randrw}, blocos de 4 KiB, arquivo de 256 MiB, \texttt{libaio}, profundidade de fila 16 e janela de 20 s após rampa de 5 s; 1, 2, 4 ou 8 jobs por container. Usa volume Docker e saída JSON.\\
+Redis & Um servidor Redis e um cliente \texttt{redis-benchmark} por instância; parâmetro \texttt{-n=500000}, chaves aleatórias em espaço de 200.000 chaves, valores de 512 bytes, operações SET/GET e 1, 2, 4 ou 8 clientes por instância. Há aquecimento de 50.000 requisições; AOF é desativado e snapshots RDB são configurados para intervalo/limiar elevados.\\
 \hline
 \end{tabular}
 \end{table}
 
-Para cada combinação, o gerador verifica a presença dos resumos, dos logs das instâncias e dos arquivos de telemetria esperados antes de consolidar os dados. O throughput dos workloads é agregado entre as instâncias de uma mesma execução. Assim, os resultados de quatro containers representam throughput total do conjunto e maior quantidade de trabalho, não desempenho de uma única instância sob a mesma carga.
+Para cada combinação, o gerador verifica a presença dos resumos, dos logs das instâncias e dos arquivos de telemetria esperados antes de consolidar os dados. O throughput dos workloads é agregado entre as instâncias de uma mesma execução. Assim, os resultados de quatro containers representam throughput total do conjunto e maior quantidade de trabalho, não desempenho de uma única instância sob a mesma carga. No Redis, cada invocação do cliente usa \texttt{-n=500000}; a configuração de quatro containers executa quatro instâncias independentes, ampliando o trabalho total.
 
 \subsection{Consolidação e análise}
 
-As tabelas resumem a média do throughput por execução em cinco repetições, para concorrência 8. Cada par de valores compara uma execução com um container à execução com quatro containers. Os gráficos apresentam médias e desvios-padrão amostrais das cinco repetições. Não foram realizados testes de hipótese nem calculados intervalos de confiança.
+O conjunto possui 4 grupos de computador/backend, 4 workloads, 2 quantidades de containers, 4 níveis de concorrência e 5 repetições, totalizando 640 execuções. O CSV contém 93.865 linhas e mantém resultados por instância, fases de telemetria e valores ausentes sem substituí-los por zero. O gerador deriva as métricas a partir dos logs de cada ferramenta e dos resumos de execução.
 
-A telemetria disponível é apresentada para concorrência 8: CPU média do host por execução e picos de memória do host e do backend por execução. Ela inclui o sistema operacional e outros processos, não isolando o consumo dos containers. Para memória, os testes são curtos demais para garantir amostras do monitor durante a carga; essa telemetria sob carga não é plotada para esse workload. No Redis, \texttt{INFO memory} é coletado após o benchmark e complementa, mas não substitui, uma medição temporal durante a execução.
+As tabelas de throughput apresentam a média e o desvio-padrão amostral dos totais por execução, resumidos sobre cinco repetições, em concorrência 8. As latências p95 são resumidas pela média entre instâncias de cada execução e, em seguida, entre as cinco repetições; não são somadas entre containers. Os gráficos exibem médias e desvios-padrão amostrais nas quatro concorrências. Não foram realizados testes de hipótese nem calculados intervalos de confiança.
+
+A telemetria dos gráficos é apresentada para concorrência 8: CPU média do host por execução e picos de memória do host e do backend por execução. Ela inclui o sistema operacional e outros processos, não isolando o consumo dos containers. Para memória, os testes são curtos demais para garantir amostras do monitor durante a carga; essa telemetria sob carga não é plotada para esse workload. No Redis, \texttt{INFO memory} é coletado após o benchmark e complementa, mas não substitui, uma medição temporal durante a execução. O campo de tempo de início refere-se aos containers do benchmark, não ao boot da VM nem à inicialização do Docker Desktop.
 
 \section{Resultados}
 
 \subsection{Throughput em concorrência 8}
 
-A Tabela~\ref{tab:throughput} apresenta os valores médios agregados por execução. Os níveis de concorrência são oito threads para CPU e memória, oito jobs para I/O e oito clientes por container para Redis. Os valores de CPU e memória são eventos/s e MiB/s, respectivamente; I/O corresponde à soma da largura de banda de leitura e escrita. Redis SET e GET são requisições/s somadas entre as instâncias da execução.
+A Tabela~\ref{tab:throughput} apresenta a média e o desvio-padrão amostral do throughput agregado por execução. Os níveis de concorrência são oito threads para CPU e memória, oito jobs para I/O e oito clientes por instância para Redis. I/O corresponde à soma das larguras de banda de leitura e escrita. Redis SET e GET são requisições/s somadas entre as instâncias da execução. Cada par apresenta um container e quatro containers, nesta ordem.
 
 \begin{table}[htbp]
 \centering
-\caption{Throughput médio em concorrência 8; cada célula compara 1 e 4 containers}
+\caption{Throughput médio $\pm$ desvio-padrão em concorrência 8; 1 $\rightarrow$ 4 containers}
 \label{tab:throughput}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
@@ -110,15 +121,40 @@ A Tabela~\ref{tab:throughput} apresenta os valores médios agregados por execuç
 \hline
 Computador/backend & CPU (eventos/s) & Memória (MiB/s) & I/O (MiB/s) & Redis SET (req./s) & Redis GET (req./s)\\
 \hline
-PC\_8gb -- Docker VMM & 2.868 $\rightarrow$ 3.016 & 62.532 $\rightarrow$ 134.131 & 743 $\rightarrow$ 784 & 96.338 $\rightarrow$ 168.051 & 101.268 $\rightarrow$ 172.455\\
-PC\_8gb -- WSL 2 & 2.477 $\rightarrow$ 2.510 & 59.481 $\rightarrow$ 201.038 & 262 $\rightarrow$ 170 & 53.779 $\rightarrow$ 89.831 & 50.936 $\rightarrow$ 89.223\\
-PC\_16gb -- Docker VMM & 4.684 $\rightarrow$ 5.154 & 73.066 $\rightarrow$ 234.729 & 3.121 $\rightarrow$ 4.066 & 152.352 $\rightarrow$ 290.734 & 149.903 $\rightarrow$ 290.051\\
-PC\_16gb -- WSL 2 & 4.693 $\rightarrow$ 4.779 & 70.354 $\rightarrow$ 217.761 & 262 $\rightarrow$ 364 & 142.514 $\rightarrow$ 264.087 & 136.099 $\rightarrow$ 261.376\\
+PC\_8gb -- Docker VMM & 2.868 $\pm$ 66 $\rightarrow$ 3.016 $\pm$ 6 & 62.532 $\pm$ 6.233 $\rightarrow$ 134.131 $\pm$ 23.145 & 743 $\pm$ 13 $\rightarrow$ 784 $\pm$ 59 & 96.338 $\pm$ 2.650 $\rightarrow$ 168.051 $\pm$ 5.017 & 101.268 $\pm$ 3.288 $\rightarrow$ 172.455 $\pm$ 835\\
+PC\_8gb -- WSL 2 & 2.477 $\pm$ 31 $\rightarrow$ 2.510 $\pm$ 35 & 59.481 $\pm$ 2.635 $\rightarrow$ 201.038 $\pm$ 11.208 & 262 $\pm$ 13 $\rightarrow$ 170 $\pm$ 28 & 53.779 $\pm$ 1.092 $\rightarrow$ 89.831 $\pm$ 568 & 50.936 $\pm$ 719 $\rightarrow$ 89.223 $\pm$ 919\\
+PC\_16gb -- Docker VMM & 4.684 $\pm$ 88 $\rightarrow$ 5.154 $\pm$ 114 & 73.066 $\pm$ 9.247 $\rightarrow$ 234.729 $\pm$ 25.129 & 3.121 $\pm$ 41 $\rightarrow$ 4.066 $\pm$ 31 & 152.352 $\pm$ 1.701 $\rightarrow$ 290.734 $\pm$ 2.448 & 149.903 $\pm$ 3.933 $\rightarrow$ 290.051 $\pm$ 3.202\\
+PC\_16gb -- WSL 2 & 4.693 $\pm$ 30 $\rightarrow$ 4.779 $\pm$ 30 & 70.354 $\pm$ 6.221 $\rightarrow$ 217.761 $\pm$ 35.822 & 262 $\pm$ 105 $\rightarrow$ 364 $\pm$ 125 & 142.514 $\pm$ 1.127 $\rightarrow$ 264.087 $\pm$ 2.637 & 136.099 $\pm$ 2.551 $\rightarrow$ 261.376 $\pm$ 2.307\\
 \hline
 \end{tabular}}
 \end{table}
 
-Em CPU, a mudança de um para quatro containers é pequena nos grupos WSL 2 e positiva, mas não proporcional, no Docker VMM. O throughput agregado de Redis cresce nos quatro grupos, aproximadamente 1,7 a 1,9 vezes. A memória também apresenta throughput agregado maior com quatro containers; cada container, porém, transfere 10.240 MiB, de modo que o total de trabalho quadruplica. No I/O, a resposta varia por grupo: o PC\_8gb/WSL 2 cai de 262 para 170 MiB/s, enquanto os outros grupos aumentam. Esses resultados não sustentam uma conclusão de superioridade universal de um backend.
+Em CPU, a mudança de um para quatro containers é pequena nos grupos WSL 2 e positiva, mas não proporcional, no Docker VMM. O throughput agregado de Redis cresce nos quatro grupos, aproximadamente 1,7 a 1,9 vezes; o desvio-padrão também varia entre grupos e operações. A memória apresenta throughput agregado maior com quatro containers, mas cada container transfere 10.240 MiB, de modo que o total de trabalho quadruplica. No I/O, a resposta varia por grupo: o PC\_8gb/WSL 2 cai de 262 para 170 MiB/s, enquanto os outros grupos aumentam. As barras de erro nos gráficos e os desvios das tabelas descrevem variação entre as cinco repetições, não significância estatística.
+
+\subsection{Latência p95}
+
+A Tabela~\ref{tab:latency} detalha o p95 em concorrência 8. Os valores representam a média dos p95 reportados pelas instâncias e pelas cinco repetições. Em I/O, leitura e escrita são apresentadas separadamente; as métricas são provenientes do relatório JSON do \texttt{fio}. A comparação p95 não é uma medida agregada de latência do conjunto.
+
+\begin{table}[htbp]
+\centering
+\caption{Latência p95 média em concorrência 8; 1 $\rightarrow$ 4 containers}
+\label{tab:latency}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\hline
+Computador/backend & CPU (ms) & Memória escrita (ms) & I/O leitura ($\mu$s) & I/O escrita ($\mu$s) & Redis SET (ms) & Redis GET (ms)\\
+\hline
+PC\_8gb -- Docker VMM & 5,02 $\rightarrow$ 22,92 & 0,12 $\rightarrow$ 0,25 & 3.339 $\rightarrow$ 13.861 & 3.339 $\rightarrow$ 13.874 & 0,14 $\rightarrow$ 0,29 & 0,13 $\rightarrow$ 0,24\\
+PC\_8gb -- WSL 2 & 6,43 $\rightarrow$ 31,66 & 0,11 $\rightarrow$ 0,13 & 2.336 $\rightarrow$ 26.509 & 4.011 $\rightarrow$ 32.165 & 0,23 $\rightarrow$ 0,45 & 0,24 $\rightarrow$ 0,41\\
+PC\_16gb -- Docker VMM & 4,33 $\rightarrow$ 21,92 & 0,08 $\rightarrow$ 0,10 & 399 $\rightarrow$ 855 & 398 $\rightarrow$ 856 & 0,06 $\rightarrow$ 0,13 & 0,06 $\rightarrow$ 0,12\\
+PC\_16gb -- WSL 2 & 5,28 $\rightarrow$ 29,19 & 0,08 $\rightarrow$ 0,10 & 4.158 $\rightarrow$ 10.273 & 6.599 $\rightarrow$ 13.206 & 0,06 $\rightarrow$ 0,15 & 0,06 $\rightarrow$ 0,15\\
+\hline
+\end{tabular}}
+\end{table}
+
+Nas quatro combinações de computador/backend, o p95 de CPU aumenta na configuração de quatro containers, embora o throughput agregado cresça pouco em alguns grupos. Em Redis, o aumento do throughput acompanha p95 mais alto sob quatro instâncias. Para I/O, a variação das latências é especialmente ampla entre grupos, reforçando que o resultado depende do caminho de armazenamento e do ambiente medido, e não deve ser interpretado como uma propriedade geral do backend.
 
 \subsection{Memória pós-benchmark do Redis}
 
@@ -140,6 +176,31 @@ PC\_16gb -- WSL 2 & 128,72 $\rightarrow$ 514,83 & 137,74 $\rightarrow$ 550,62\\
 \hline
 \end{tabular}
 \end{table}
+
+\subsection{Inicialização dos containers e duração}
+
+O resumo de execução também registra o tempo de início dos containers e a duração total do benchmark. A Tabela~\ref{tab:container-start} mostra o primeiro em concorrência 8, como média e desvio-padrão das cinco repetições. Em todas as linhas, iniciar quatro containers leva mais tempo que iniciar um; isso descreve a inicialização das instâncias do benchmark, não boot do sistema operacional convidado nem inicialização do Docker Desktop.
+
+\begin{table}[htbp]
+\centering
+\caption{Tempo de início dos containers em segundos, média $\pm$ desvio-padrão; 1 $\rightarrow$ 4 containers}
+\label{tab:container-start}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\hline
+Computador/backend & CPU & Memória & I/O & Redis\\
+\hline
+PC\_8gb -- Docker VMM & 0,16 $\pm$ 0,01 $\rightarrow$ 0,64 $\pm$ 0,01 & 0,16 $\pm$ 0,00 $\rightarrow$ 0,70 $\pm$ 0,03 & 0,18 $\pm$ 0,01 $\rightarrow$ 0,71 $\pm$ 0,02 & 0,17 $\pm$ 0,00 $\rightarrow$ 0,84 $\pm$ 0,02\\
+PC\_8gb -- WSL 2 & 0,23 $\pm$ 0,02 $\rightarrow$ 0,96 $\pm$ 0,02 & 0,26 $\pm$ 0,03 $\rightarrow$ 1,03 $\pm$ 0,05 & 0,34 $\pm$ 0,23 $\rightarrow$ 1,06 $\pm$ 0,11 & 0,25 $\pm$ 0,01 $\rightarrow$ 1,03 $\pm$ 0,05\\
+PC\_16gb -- Docker VMM & 0,12 $\pm$ 0,01 $\rightarrow$ 0,55 $\pm$ 0,03 & 0,13 $\pm$ 0,01 $\rightarrow$ 0,53 $\pm$ 0,03 & 0,12 $\pm$ 0,01 $\rightarrow$ 0,39 $\pm$ 0,01 & 0,12 $\pm$ 0,00 $\rightarrow$ 0,52 $\pm$ 0,16\\
+PC\_16gb -- WSL 2 & 0,14 $\pm$ 0,01 $\rightarrow$ 0,57 $\pm$ 0,03 & 0,14 $\pm$ 0,01 $\rightarrow$ 0,59 $\pm$ 0,01 & 0,15 $\pm$ 0,01 $\rightarrow$ 0,55 $\pm$ 0,03 & 0,15 $\pm$ 0,01 $\rightarrow$ 0,51 $\pm$ 0,02\\
+\hline
+\end{tabular}}
+\end{table}
+
+A duração total também depende do workload e, no Redis, do volume de requisições; por isso, os tempos não são usados para classificar os backends. Ambos os campos permanecem disponíveis no CSV para análises específicas.
 
 \subsection{Gráficos}
 
@@ -181,6 +242,8 @@ O I/O foi executado no caminho de armazenamento configurado pelo Docker; no conj
 
 PC\_8gb e PC\_16gb diferem em hardware além da memória instalada. Portanto, as diferenças entre eles não isolam o efeito causal de RAM. Também não se pode atribuir diferenças observadas apenas ao backend: ordem das execuções, processos concorrentes, temperatura e condições de repouso não foram registrados de forma suficiente para controlar todas as fontes de variação.
 
+Em resposta às questões de pesquisa, os resultados mostram que as diferenças dependem do workload e do computador; quatro containers aumentam o throughput agregado em alguns testes, mas também elevam o trabalho total; e a telemetria e as métricas Redis pós-execução oferecem contexto sem isolar o consumo dos containers. O conjunto atual não contém testes de boot de VM, consumo em repouso/reclaim, rede com \texttt{iperf3}, PostgreSQL, nginx ou comparação com Apple Virtualization. Esses tópicos não são inferidos nem preenchidos com resultados de outros estudos.
+
 \section{Ameaças à validade}
 
 \textbf{Validade interna.} A configuração de 4 GB e 4 vCPUs é nominal e ajustada fora dos scripts. Os logs e o CSV não comprovam que os mesmos recursos efetivos estiveram disponíveis em todas as execuções; em particular, o CSV não registra a quantidade efetiva de CPUs. A ordem das execuções, carga de fundo, temperatura e intervalos entre repetições não estão documentados de modo suficiente para assegurar independência.
@@ -195,7 +258,7 @@ PC\_8gb e PC\_16gb diferem em hardware além da memória instalada. Portanto, as
 
 Este estudo descreveu a rodada atual de CPU, memória, I/O e Redis em PC\_8gb e PC\_16gb, comparando Docker VMM e WSL 2 em uma configuração nominal de 4 GB e 4 vCPUs, com 1 ou 4 containers e cinco repetições. Em concorrência 8, Redis aumentou o throughput agregado nos quatro grupos; CPU variou pouco em alguns grupos; memória apresentou maior throughput agregado junto com quatro vezes mais trabalho; e I/O teve respostas distintas entre os grupos. A telemetria e o \texttt{INFO memory} acrescentam contexto, mas não removem as limitações de controle e proveniência.
 
-Os dados não demonstram que um backend seja universalmente superior nem que RAM, isoladamente, cause as diferenças. Como os limites efetivos não são comprovados por execução e as quantidades de trabalho variam com o número de containers, as conclusões devem permanecer descritivas e restritas às condições medidas.
+As latências p95 evidenciam que o aumento de throughput agregado não implica menor latência por instância. Os dados também registram o início dos containers, sem medir boot da VM. O conjunto não demonstra que um backend seja universalmente superior nem que RAM, isoladamente, cause as diferenças. Como os limites efetivos não são comprovados por execução e as quantidades de trabalho variam com o número de containers, as conclusões devem permanecer descritivas e restritas às condições medidas.
 
 \bibliographystyle{sbc}
 \bibliography{sbc-template}

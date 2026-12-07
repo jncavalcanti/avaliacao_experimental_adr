@@ -2,6 +2,10 @@
 
 Este repositório reúne scripts e resultados para comparar workloads de CPU, memória, I/O e Redis executados pelo Docker Desktop. O PC_16gb inclui Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB). O PC_8gb inclui essas três configurações e também Docker VMM (2 GB), permitindo comparar os dois backends com 2 GB e 4 GB nessa máquina.
 
+## Artigo SBC para Overleaf
+
+O rascunho do artigo está em [`main.tex`](20262_cstrc_ad_grupo1_Joao_Jesse/main.tex), com o estilo SBC e as referências em [`sbc-template.bib`](20262_cstrc_ad_grupo1_Joao_Jesse/sbc-template.bib). Para continuar no Overleaf, envie os arquivos dessa pasta e defina `main.tex` como documento principal. Antes da entrega, substitua os campos entre colchetes pelos nomes completos, curso/instituição, cidade/UF e e-mails dos autores. As especificações do PC_16gb e os metadados históricos ainda não confirmados estão identificados como limitações no texto.
+
 ## Requisitos
 
 - Docker Desktop instalado e em execução.

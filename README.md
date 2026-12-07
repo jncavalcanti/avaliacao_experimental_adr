@@ -64,8 +64,9 @@ O gerador calcula a média e o desvio-padrão amostral das dez repetições. Mar
 ## Metodologia e limitações
 
 - A configuração de comparação principal usa 4 vCPUs e 4 GB de RAM, definida no ambiente Docker Desktop/`.wslconfig` antes das execuções, não por flags nos comandos dos contêineres. A rodada adicional Docker VMM de 2 GB no PC_8gb foi configurada com 2064 MiB de memória e 1024 MiB de swap, conforme a interface do Docker Desktop. O CSV registra o cenário nominal, mas não captura telemetria independente dos limites efetivos; diferenças de swap devem ser consideradas ao interpretar o efeito da memória.
+- O PC_8gb foi identificado como um ASUS Vivobook Go E1504FA com Ryzen 5 7520U e 8 GB de RAM. O relatório registra também as versões atuais de Windows/WSL/Docker desse computador, distinguindo-as das versões históricas não registradas nos logs.
 - O fio grava com I/O direto em `/data/test_file.dat`, dentro do diretório de resultados do host montado no contêiner por bind mount ([script de I/O](Scripts/Unificado/executar_io_bound.ps1)). Assim, os resultados incluem o comportamento desse caminho de armazenamento e do backend; a diferença acentuada observada é compatível com essa integração e não representa uma medição isolada do disco virtual. No PC_16gb, a média do cenário principal é aproximadamente 239,5 MiB/s no Docker VMM e 9,1 MiB/s no WSL2; no PC_8gb, aproximadamente 137,5 e 8,5 MiB/s.
-- O script Redis utiliza a tag `redis:alpine` sem fixar o digest ou registrar a versão da imagem nos logs, o que limita a reprodução exata entre rodadas.
+- Os logs registram `sysbench 1.0.17` e `fio 3.13`, mas o script Redis utiliza `redis:alpine` sem fixar o digest nem registrar a versão do Redis. Os horários dos arquivos permitem estimar a ordem das rodadas do PC_8gb, mas são metadados do sistema de arquivos, não um registro completo das condições de teste.
 - As tabelas do relatório apresentam média (desvio-padrão amostral) para dez repetições. Variações na memória/I/O do WSL2 e outliers pontuais — por exemplo, a repetição 9 do CPU Docker VMM com quatro threads no PC_8gb — são compatíveis com interferência do host. Os logs não isolam a causa; diferenças pequenas devem ser interpretadas considerando a dispersão.
 
 Arquivos gerados:
@@ -76,6 +77,8 @@ Arquivos gerados:
 - [`PC_16gb CSV`](resultados_preliminares/PC_16gb/resultados_16gb_wsl2_vs_docker_vmm.csv)
 - [`PC_16gb gráfico`](resultados_preliminares/PC_16gb/grafico_pc_16gb.svg)
 - [`PC_16gb Redis`](resultados_preliminares/PC_16gb/grafico_redis_pc_16gb.svg)
+
+Para registrar as especificações do PC_16gb e distinguir dados atuais dos dados históricos dos testes, use o [guia de coleta do ambiente](resultados_preliminares/PC_16gb/GUIA_COLETA_AMBIENTE_PC_16GB.md).
 
 ## Funções internas dos scripts Python
 
@@ -128,7 +131,7 @@ Arquivos gerados:
 
 ## Estrutura dos resultados
 
-Os resultados estão organizados por máquina e backend. Cada pasta de backend contém os diretórios de logs dos workloads (`cpu`, `memoria`, `io` e `redis`); em WSL2, os diretórios identificam também a configuração de memória (`2gb` ou `4gb`).
+Os resultados estão organizados por máquina e backend. Dentro de cada pasta de backend, os logs ficam em diretórios nomeados `resultados_<cenario>_<workload>`; por exemplo, `resultados_docker_vmm_2gb_cpu` e `resultados_wsl2_4gb_redis`. Cada diretório reúne os logs das dez repetições daquele workload e cenário.
 
 ```text
 resultados_preliminares/
@@ -136,12 +139,17 @@ resultados_preliminares/
 │   ├── Docker VMM/                 # logs Docker VMM (4 GB)
 │   ├── WSL2/                       # logs WSL2 (2 GB e 4 GB)
 │   ├── resultados_16gb_wsl2_vs_docker_vmm.csv
-│   └── grafico_pc_16gb.svg
+│   ├── grafico_pc_16gb.svg
+│   ├── grafico_redis_pc_16gb.svg
+│   └── GUIA_COLETA_AMBIENTE_PC_16GB.md
 └── PC_8gb/
-    ├── Docker VMM/                 # logs Docker VMM (4 GB)
+    ├── Docker VMM/                 # logs Docker VMM (2 GB e 4 GB)
     ├── WSL2/                       # logs WSL2 (2 GB e 4 GB)
     ├── resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv
-    └── grafico_pc_8gb.svg
+    ├── grafico_pc_8gb.svg
+    └── grafico_redis_pc_8gb.svg
 ```
 
-Cada máquina tem atualmente 390 logs de benchmark: 130 por configuração, distribuídos em 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis. Os CSVs correspondentes têm 3.480 linhas de dados cada. O relatório com tabelas, gráficos e interpretação está em [`RELATORIO_PROJETO.md`](RELATORIO_PROJETO.md).
+Por exemplo, `PC_8gb\Docker VMM` contém diretórios de logs separados para Docker VMM de 2 GB e 4 GB; `PC_8gb\WSL2` contém diretórios separados para WSL2 de 2 GB e 4 GB.
+
+O PC_16gb contém atualmente 390 logs de benchmark: 130 por configuração nas três configurações disponíveis, distribuídos em 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis. O PC_8gb contém 520 logs: 130 por configuração nas quatro configurações disponíveis. Os CSVs têm, respectivamente, 3.480 e 4.640 linhas. O relatório consolidado, com metodologia, resultados, análise, discussão, ameaças à validade e conclusões, está em [`RELATORIO_PROJETO.md`](RELATORIO_PROJETO.md).

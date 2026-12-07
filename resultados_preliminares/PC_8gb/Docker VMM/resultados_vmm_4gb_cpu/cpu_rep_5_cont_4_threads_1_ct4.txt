@@ -1,0 +1,103 @@
+sysbench 1.0.17 (using bundled LuaJIT 2.1.0-beta2)
+
+Running the test with following options:
+Number of threads: 1
+Initializing random number generator from current time
+
+
+Prime numbers limit: 20000
+
+Initializing worker threads...
+
+Threads started!
+
+Latency histogram (values are in milliseconds)
+       value  ------------- distribution ------------- count
+       1.272 |*                                        177
+       1.295 |**************************************** 11580
+       1.319 |*********************                    6114
+       1.343 |***                                      752
+       1.367 |*                                        365
+       1.392 |*                                        171
+       1.417 |                                         102
+       1.443 |                                         41
+       1.469 |                                         24
+       1.496 |                                         25
+       1.523 |                                         9
+       1.551 |                                         9
+       1.579 |                                         11
+       1.608 |                                         5
+       1.637 |                                         15
+       1.667 |                                         36
+       1.697 |                                         27
+       1.728 |                                         17
+       1.759 |                                         7
+       1.791 |                                         5
+       1.824 |                                         5
+       1.857 |                                         5
+       1.891 |                                         2
+       1.925 |                                         1
+       1.960 |                                         4
+       1.996 |                                         7
+       2.032 |                                         4
+       2.069 |                                         6
+       2.106 |                                         4
+       2.145 |                                         5
+       2.184 |                                         1
+       2.223 |                                         8
+       2.264 |                                         4
+       2.305 |                                         5
+       2.347 |                                         5
+       2.389 |                                         10
+       2.433 |*                                        157
+       2.477 |****                                     1267
+       2.522 |*                                        194
+       2.568 |                                         20
+       2.615 |                                         5
+       2.662 |                                         4
+       2.710 |                                         2
+       2.760 |                                         2
+       2.810 |                                         2
+       2.861 |                                         3
+       2.913 |                                         1
+       2.966 |                                         1
+       3.020 |                                         2
+       3.130 |                                         1
+       3.187 |                                         1
+       3.304 |                                         1
+       3.364 |                                         2
+       3.488 |                                         1
+       3.615 |                                         1
+       3.748 |                                         1
+       3.816 |                                         2
+       3.885 |                                         1
+       4.252 |                                         2
+       4.329 |                                         1
+       4.652 |                                         1
+       5.470 |                                         1
+       5.570 |                                         1
+       5.986 |                                         1
+       7.039 |                                         1
+       8.428 |                                         2
+       8.581 |                                         1
+      11.242 |                                         1
+      21.496 |                                         1
+ 
+CPU speed:
+    events per second:   708.35
+
+General statistics:
+    total time:                          30.0014s
+    total number of events:              21252
+
+Latency (ms):
+         min:                                    1.27
+         avg:                                    1.41
+         max:                                   21.52
+         95th percentile:                        2.48
+         sum:                                29983.51
+
+Threads fairness:
+    events (avg/stddev):           21252.0000/0.00
+    execution time (avg/stddev):   29.9835/0.00
+

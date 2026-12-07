@@ -12,7 +12,7 @@ Antes das rodadas comparativas, configure o ambiente para 4 vCPUs e 4 GB de RAM 
 
 ## Scripts de benchmark
 
-Os scripts PowerShell unificados chamam o Docker CLI. Execute-os no PowerShell a partir da pasta do backend dentro da pasta da máquina, por exemplo `resultados_preliminares\PC_8gb\WSL2` ou `resultados_preliminares\PC_8gb\Docker VMM`. Os logs são gravados no diretório de trabalho atual.
+Os scripts PowerShell unificados chamam o Docker CLI. Executxemplo `resultados_preliminares\PC_8gb\WSL2` ou `resultados_prelimie-os no PowerShell a partir da pasta do backend dentro da pasta da máquina, por enares\PC_8gb\Docker VMM`. Os logs são gravados no diretório de trabalho atual.
 
 | Script | Função |
 |---|---|

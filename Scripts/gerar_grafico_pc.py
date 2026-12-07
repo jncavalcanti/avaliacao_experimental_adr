@@ -15,7 +15,8 @@ CSV_NAMES = {
 }
 PLATFORM_CONFIGS = {
     "PC_8gb": {
-        "Docker VMM": ("Docker VMM", "4"),
+        "Docker VMM 2GB": ("Docker VMM", "2"),
+        "Docker VMM 4GB": ("Docker VMM", "4"),
         "WSL2 2GB": ("WSL2", "2"),
         "WSL2 4GB": ("WSL2", "4"),
     },

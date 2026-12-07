@@ -75,14 +75,14 @@ Cada script executa dez repetições por combinação de workload e concorrênci
 
 | Workload | Ferramenta e parâmetros |
 |---|---|
-| CPU (dados analisados) | `sysbench`, máximo de primos 20.000; 1, 2, 4 e 8 threads. Os logs foram coletados com o padrão de aproximadamente 10 s e sem aquecimento explícito (`--warmup-time`). |
+| CPU | `sysbench`, máximo de primos 20.000; 1, 2, 4 e 8 threads. Os logs atualizados do PC_8gb registram medições de aproximadamente 30 s; os logs do PC_16gb permanecem com aproximadamente 10 s. |
 | Memória | `sysbench`, blocos de 1024 KiB, total fixo de 10.240 MiB; 1, 2, 4 e 8 threads. O término ocorre ao completar o volume, portanto a duração varia e não corresponde necessariamente aos 10 s padrão. |
 | I/O | `fio`, `randrw`, blocos de 4 KiB, arquivo de 256 MiB, 2 jobs, fila 16, 20 s, `time_based` e `direct=1`; dez execuções por configuração |
 | Redis | `redis-benchmark`, SET e GET, 100.000 requisições, 1, 2, 4 e 8 clientes; serviço iniciado em contêiner e aguardado por 3 s antes do benchmark |
 
 O benchmark de I/O grava em `/data/test_file.dat`, em uma pasta de resultados do host montada no contêiner por bind mount. Os contêineres Redis são removidos ao final de cada rodada. As imagens indicadas nos scripts usam tags, sem digest imutável registrado. Os logs informam `sysbench 1.0.17` e `fio 3.13`, mas não registram a versão do Redis nem os digests usados nas execuções. Em 06/12/2026 foi possível inspecionar as imagens atualmente em cache e consultar suas versões; isso não prova que os mesmos digests foram usados nas rodadas anteriores. O parâmetro `-Cenario` apenas identifica os diretórios dos logs; a seleção do backend e dos recursos é feita fora dos scripts.
 
-Nos dados analisados, CPU é uma medição limitada pelo padrão de aproximadamente 10 s do sysbench, enquanto memória é limitada pelo volume total transferido (10.240 MiB), com duração dependente do desempenho observado. Após a coleta desses dados, o script de CPU foi atualizado para executar um aquecimento separado de 5 s, descartando sua saída, seguido de uma medição registrada de 30 s (`--time=30`). O aquecimento separado é necessário porque sysbench 1.0.17 não aceita `--warmup-time`. Essa alteração não afeta os logs e CSVs existentes. Para uma comparação com o novo protocolo, é necessário repetir todas as configurações de CPU sob as mesmas condições, mantendo os resultados antigos separados.
+Os logs de CPU do PC_8gb foram atualizados em 07/12/2026 para as quatro configurações; todas as 160 execuções registram cerca de 30 s de medição. O script atual executa antes um aquecimento separado de 5 s, com saída descartada, porque sysbench 1.0.17 não aceita `--warmup-time`; essa etapa não é registrada dentro dos logs, portanto sua execução não pode ser verificada apenas pelo conteúdo deles. Os logs de CPU do PC_16gb continuam com cerca de 10 s e sem aquecimento explícito. Assim, os dados de CPU dos dois computadores não devem ser comparados diretamente até que o PC_16gb seja repetido com o mesmo protocolo. Os workloads de memória, I/O e Redis não foram reexecutados nesta atualização.
 
 Os logs são convertidos em CSV por configuração, repetição, concorrência/métrica, valor e unidade. Para as tabelas e gráficos, os valores são resumidos por média e desvio-padrão amostral das dez repetições. As barras de erro representam desvio-padrão; não foi aplicado teste de hipótese nem calculado intervalo de confiança. Métricas ausentes permanecem vazias no CSV.
 
@@ -109,12 +109,12 @@ Os horários de criação/modificação dos logs permitem reconstituir uma sequ�
 
 | Configuração | Data e janela registrada | Ordem aparente dos workloads |
 |---|---|---|
-| WSL2 2 GB | 20/11/2026, 15:44–16:15 | CPU, I/O, memória, Redis |
-| WSL2 4 GB | 20/11/2026, 16:51–17:14 | CPU, I/O, memória, Redis |
-| Docker VMM 4 GB | 23/11/2026, 21:13–21:38 | CPU, I/O, memória, Redis |
-| Docker VMM 2 GB | 05/12/2026, 00:47–01:20 | CPU, I/O, memória, Redis |
+| WSL2 2 GB | 20/11/2026, 15:44–16:15 | I/O, memória e Redis; CPU atualizado em 07/12/2026, 10:07–10:38 |
+| WSL2 4 GB | 20/11/2026, 16:51–17:14 | I/O, memória e Redis; CPU atualizado em 07/12/2026, 10:47–11:11 |
+| Docker VMM 4 GB | 23/11/2026, 21:13–21:38 | I/O, memória e Redis; CPU atualizado em 07/12/2026, 11:39–12:02 |
+| Docker VMM 2 GB | 05/12/2026, 00:47–01:20 | I/O, memória e Redis; CPU atualizado em 07/12/2026, 11:13–11:36 |
 
-A alteração de `.wslconfig` às 16:49 antecede a janela dos logs WSL2 identificados como 4 GB. Esses horários são metadados do sistema de arquivos e sugerem a ordem, mas não registram carga de fundo, temperatura, reinicializações, intervalo de repouso ou outras condições de controle. Também não comprovam que os arquivos não foram copiados ou movidos.
+A alteração de `.wslconfig` às 16:49 antecede a janela dos logs WSL2 não-CPU identificados como 4 GB. Os horários são metadados do sistema de arquivos e sugerem a ordem, mas não registram carga de fundo, temperatura, reinicializações, intervalo de repouso ou outras condições de controle. Também não comprovam que os arquivos não foram copiados ou movidos.
 
 Permanecem sem confirmação histórica no PC_8gb: os limites efetivos de CPU, RAM e swap de cada execução (exceto a captura da configuração Docker VMM nominal de 2 GB), versões do Docker Desktop/WSL e digest da imagem Redis durante cada rodada, carga concorrente, estado térmico, reinicializações e intervalos entre testes. As versões e digests consultados no sistema atual não devem ser tratados como prova dos usados historicamente. Se esses dados não puderem ser recuperados de registros contemporâneos, devem permanecer como limitações, sem serem estimados.
 
@@ -186,10 +186,12 @@ O CSV e o gráfico contêm as quatro combinações: Docker VMM e WSL2 com 2 GB e
 
 | Threads | Docker VMM (2 GB) | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
 |---:|---:|---:|---:|---:|
-| 1 | 774,3 (5,9) | 787,1 (10,2) | 770,7 (8,6) | 765,9 (8,5) |
-| 2 | 1.504,3 (21,3) | 1.538,3 (31,5) | 1.369,7 (25,4) | 1.353,4 (22,2) |
-| 4 | 2.550,0 (59,8) | 2.652,8 (410,6) | 2.310,2 (85,1) | 2.293,0 (39,4) |
-| 8 | 2.529,9 (55,3) | 2.691,0 (284,3) | 2.313,7 (41,2) | 2.257,4 (60,9) |
+| 1 | 796,3 (2,8) | 795,3 (2,4) | 786,7 (8,0) | 789,3 (2,9) |
+| 2 | 1.548,4 (35,2) | 1.537,1 (39,2) | 1.370,9 (45,3) | 1.360,8 (35,3) |
+| 4 | 1.555,6 (11,4) | 1.558,9 (10,4) | 2.527,5 (110,7) | 2.386,9 (25,6) |
+| 8 | 1.559,7 (5,4) | 1.552,2 (12,6) | 2.509,5 (124,0) | 2.373,4 (26,6) |
+
+Nos quatro cenários, o throughput cresce pouco ou praticamente satura ao passar de quatro para oito threads. No Docker VMM, a média fica perto de 1.550 eventos/s já a partir de duas threads; no WSL2, cresce mais até quatro threads. As duas configurações WSL2 ficam próximas com uma e duas threads, mas WSL2 2 GB apresenta médias cerca de 5% a 6% maiores com quatro e oito threads. Essas diferenças são descritivas e não demonstram que o limite de memória, por si só, tenha causado a variação.
 
 #### Memória — MiB/s
 
@@ -226,34 +228,34 @@ O gráfico dedicado do Redis separa SET e GET e mostra apenas as quatro configur
 
 ![Gráfico ampliado do Redis no PC_8gb](resultados_preliminares/PC_8gb/grafico_redis_pc_8gb.svg)
 
-No PC_8gb, os quatro cenários permitem comparar cada backend com 2 GB e 4 GB nominais. No Docker VMM, reduzir de 4 GB para 2 GB acompanhou queda de aproximadamente 4% a 6% no throughput de CPU com 4 e 8 threads, e de 20% a 27% no throughput de memória com 4 e 8 threads. A largura de banda de I/O foi cerca de 18% menor com 2 GB (113 MiB/s contra 138 MiB/s). Em Redis, as médias de 2 GB e 4 GB ficaram muito próximas, com diferenças de até 5%; interprete-as junto aos desvios-padrão. A configuração Docker VMM de 2 GB também superou WSL2 de 2 GB em CPU nas maiores concorrências e em Redis e I/O, enquanto throughput de memória ficou próximo. São tendências descritivas: a configuração Docker VMM foi registrada com 1024 MiB de swap, variável que deve ser controlada ou reconhecida na comparação.
+No PC_8gb, os quatro cenários permitem comparar cada backend com 2 GB e 4 GB nominais. As novas medições de CPU mostram médias quase iguais entre os limites de memória dentro do Docker VMM; no WSL2, a diferença fica em torno de 5% a 6% nas maiores concorrências. O throughput do WSL2 fica acima do Docker VMM com quatro e oito threads, enquanto as médias são próximas com uma thread. Isso substitui a leitura anterior dos resultados de CPU do PC_8gb. Para os demais workloads, no Docker VMM, reduzir de 4 GB para 2 GB acompanhou queda de 20% a 27% no throughput de memória com 4 e 8 threads e de cerca de 18% na largura de banda de I/O (113 MiB/s contra 138 MiB/s). Em Redis, as médias de 2 GB e 4 GB ficaram muito próximas, com diferenças de até 5%; interprete-as junto aos desvios-padrão. A configuração Docker VMM de 2 GB foi registrada com 1024 MiB de swap, variável que deve ser controlada ou reconhecida na comparação.
 
 ### Comparação principal — 4 GB de RAM e 4 vCPUs
 
-A comparação entre PCs usa Docker VMM (4 GB) e WSL2 (4 GB), sem misturar WSL2 (2 GB). Frente ao PC_8gb, o PC_16gb registra throughput de CPU aproximadamente 83% a 125% maior, conforme concorrência; memória, cerca de 10% a 52% maior; Redis, 37% a 85% maior no Docker VMM e 123% a 223% maior no WSL2. Em I/O, Docker VMM fica aproximadamente 74% acima, enquanto WSL2 fica 5% a 7% acima. Essas diferenças descrevem as execuções registradas e não demonstram que a RAM, isoladamente, as causou.
+A comparação entre PCs usa Docker VMM (4 GB) e WSL2 (4 GB), sem misturar WSL2 (2 GB). As medições de CPU não são comparadas entre hosts: PC_8gb registra cerca de 30 s por execução, enquanto os logs disponíveis do PC_16gb registram cerca de 10 s. Nos outros workloads, PC_16gb apresentou médias superiores em várias medições de memória e Redis; as diferenças observadas em I/O variam por backend. Esses resultados descrevem as execuções e não demonstram que a RAM, isoladamente, as causou.
 
 ## 6. Análise dos resultados
 
 ### Comparação dos backends no PC_16gb com 4 GB
 
-- **CPU:** Docker VMM apresentou throughput médio cerca de 3% a 11% maior que WSL2, com a diferença aumentando nas concorrências mais altas.
+- **CPU:** os logs do PC_16gb mostram Docker VMM cerca de 3% a 11% acima do WSL2 nas médias, mas essa leitura não deve ser extrapolada ao PC_8gb, onde o WSL2 apresenta médias maiores com quatro e oito threads. A diferença entre os padrões de escala é observada, mas os recursos efetivos de CPU não foram registrados por execução.
 - **Memória:** os resultados ficaram próximos. Docker VMM foi aproximadamente 4% a 6% maior com 1, 4 e 8 threads, enquanto WSL2 foi menos de 1% maior com 2 threads. A dispersão nas maiores concorrências limita a força dessa comparação.
 - **I/O:** Docker VMM registrou cerca de 239,5 MiB/s, contra 9,1 MiB/s no WSL2, aproximadamente 26 vezes mais. Esse resultado deve ser interpretado como desempenho do caminho de bind mount e da integração com o host, e não de um disco virtual isolado.
 - **Redis:** com um cliente, os resultados foram semelhantes. Com dois, WSL2 ficou cerca de 9% acima; com quatro e oito, Docker VMM ficou aproximadamente 8% a 11% acima, dependendo da operação.
 
 ### Comparação dos limites de memória no PC_8gb
 
-No Docker VMM, o cenário nominal de 4 GB superou o de 2 GB em memória e I/O. A diferença de memória foi de aproximadamente 6% a 27% conforme o número de threads; a de I/O, aproximadamente 18%. CPU variou pouco nas médias (cerca de 2% a 6%). Redis também ficou próximo entre os dois limites, com diferenças médias pequenas diante da variação observada. A interface registrou 1024 MiB de swap para o Docker VMM nominal de 2 GB, então os efeitos não podem ser atribuídos unicamente à RAM.
+No Docker VMM, os resultados de CPU de 2 GB e 4 GB ficaram muito próximos, com médias abaixo de 1% de diferença em cada número de threads. A média também praticamente satura entre duas e oito threads. Para memória, o cenário nominal de 4 GB superou o de 2 GB em concorrências maiores, e a largura de banda de I/O ficou cerca de 18% maior. Redis também ficou próximo entre os dois limites, com diferenças médias pequenas diante da variação observada. A interface registrou 1024 MiB de swap para o Docker VMM nominal de 2 GB, então os efeitos não podem ser atribuídos unicamente à RAM.
 
-Comparando os backends no PC_8gb em limites nominais iguais, o Docker VMM teve médias mais altas em CPU nas concorrências de 2 a 8 threads, I/O e Redis. Em memória, os resultados ficaram mais próximos e a liderança variou. As comparações são descritivas e a configuração de swap registrada impede interpretar o cenário Docker VMM 2 GB como uma equivalência controlada perfeita.
+Comparando os backends no PC_8gb em limites nominais iguais, as médias de CPU foram próximas com uma thread; com quatro e oito threads, WSL2 ficou acima do Docker VMM. O Docker VMM teve médias maiores em I/O e Redis, enquanto em memória os resultados ficaram mais próximos e a liderança variou. As comparações são descritivas; a configuração de swap registrada impede interpretar o cenário Docker VMM 2 GB como uma equivalência controlada perfeita.
 
 ### Diferenças entre os computadores
 
-Com 4 GB nominais, PC_16gb apresentou médias mais altas que PC_8gb em várias medições de CPU, memória e Redis, mas os hosts diferem em outros fatores além da RAM. O estudo não controla nem documenta suficientemente processador, frequência, arquitetura, refrigeração, sistema operacional e carga de fundo para atribuir essa diferença a uma característica específica. Portanto, essa comparação indica somente o desempenho observado em cada computador.
+Com 4 GB nominais, não se comparam as médias de CPU entre os computadores porque as durações dos benchmarks diferem. Nas demais métricas, PC_16gb apresentou médias mais altas em várias medições de memória e Redis, mas os hosts diferem em outros fatores além da RAM. O estudo não controla nem documenta suficientemente processador, frequência, arquitetura, refrigeração, sistema operacional e carga de fundo para atribuir essas diferenças a uma característica específica.
 
 ## 7. Discussão
 
-Os resultados mostram que a diferença entre WSL2 e Docker VMM depende do workload e da concorrência, em vez de haver um vencedor único para todos os testes. No par principal do PC_16gb, as médias de CPU e Redis favorecem Docker VMM nas maiores concorrências, enquanto Redis com dois clientes favorece WSL2. A memória apresenta diferenças menores e variáveis. A grande distância no I/O é relevante para o caminho medido, mas o bind mount impede generalizá-la para armazenamento interno de contêiner ou para qualquer disco virtual.
+Os resultados mostram que a diferença entre WSL2 e Docker VMM depende do workload e da concorrência, em vez de haver um vencedor único para todos os testes. No PC_16gb, as médias de CPU e Redis favorecem Docker VMM nas maiores concorrências, enquanto Redis com dois clientes favorece WSL2. No PC_8gb, a ordenação de CPU muda: WSL2 tem médias maiores com quatro e oito threads. A memória apresenta diferenças menores e variáveis. A grande distância no I/O é relevante para o caminho medido, mas o bind mount impede generalizá-la para armazenamento interno de contêiner ou para qualquer disco virtual.
 
 O aumento de clientes elevou o throughput Redis nos dois hosts, mas não de forma linear. Isso descreve o comportamento deste `redis-benchmark` e desta configuração de contêiner; não representa necessariamente uma aplicação Redis real, com persistência, dados, rede externa ou padrão de comandos diferentes. Da mesma forma, sysbench e fio são microbenchmarks e não medem diretamente a experiência de uma aplicação completa.
 
@@ -286,13 +288,13 @@ O conjunto atual permite discutir CPU, throughput de memória, I/O por bind moun
 - A análise apresenta médias e desvios-padrão de dez repetições, sem testes de significância ou intervalos de confiança. Desvio-padrão não é intervalo de confiança; sobreposição ou ausência de sobreposição entre barras não deve ser usada isoladamente para declarar significância.
 - As imagens são referidas por tags mutáveis e suas versões/digests não foram registrados. Mudanças nas imagens entre rodadas podem limitar a reprodução exata.
 - No PC_8gb, as especificações do hardware e as versões atuais de Windows/WSL/Docker foram consultadas depois das rodadas, mas os logs não provam que as mesmas versões estavam instaladas durante cada teste. Também faltam a versão/digest do Redis e registros de carga de fundo, temperatura, reinicializações e intervalos. Os comandos estão nos scripts, mas as condições históricas completas não podem ser reconstruídas apenas pelos CSVs e logs.
-- Alguns grupos apresentam dispersão elevada, incluindo memória em concorrências maiores e uma repetição de CPU Docker VMM com quatro threads no PC_8gb. A causa não pode ser identificada com os dados disponíveis.
+- Alguns grupos apresentam dispersão elevada, incluindo CPU WSL2 com duas, quatro e oito threads no PC_8gb e memória em concorrências maiores. A causa não pode ser identificada com os dados disponíveis.
 
 Esses resultados descrevem os PCs e configurações avaliados. Para fortalecer a validade, uma nova rodada deve registrar versões e digests das imagens, configuração efetiva de CPU/RAM/swap, versões do sistema no momento do teste, ordem das execuções e condições de carga. Caso os logs sejam atualizados, regenere primeiro o CSV e depois os gráficos com `py -3 Scripts\gerar_csv_benchmarks.py PC_8gb`, `py -3 Scripts\gerar_csv_benchmarks.py PC_16gb`, `py -3 Scripts\gerar_grafico_pc.py PC_8gb` e `py -3 Scripts\gerar_grafico_pc.py PC_16gb`.
 
 ## 9. Conclusões
 
-O projeto já dispõe de dados para comparar quatro workloads em dois computadores: 520 logs e 4.640 linhas de CSV em cada máquina. No PC_16gb, a comparação principal entre backends usa 4 GB nominais, com as configurações de 2 GB como análise complementar; no PC_8gb, há uma matriz nominal de Docker VMM e WSL2 com 2 GB e 4 GB. Os resultados mostram diferenças que variam por workload e concorrência. A maior diferença observada foi no I/O do caminho de bind mount; em CPU e Redis, a liderança muda conforme host, backend e nível de concorrência.
+O projeto dispõe de dados para comparar quatro workloads em dois computadores: 520 logs e 4.640 linhas de CSV em cada máquina. No PC_16gb, a comparação principal entre backends usa 4 GB nominais, com as configurações de 2 GB como análise complementar; no PC_8gb, há uma matriz nominal de Docker VMM e WSL2 com 2 GB e 4 GB. Os resultados variam por workload e concorrência. A maior diferença observada foi no I/O do caminho de bind mount; em CPU e Redis, a liderança muda conforme host, backend e nível de concorrência. Os resultados de CPU do PC_8gb usam medições de 30 s, ao passo que os do PC_16gb usam cerca de 10 s, limitando a comparação entre hosts.
 
 Assim, os artefatos sustentam conclusões descritivas sobre estas execuções, mas não demonstram superioridade universal de um backend nem que a quantidade de RAM, isoladamente, cause as diferenças entre PCs. O resultado de Docker VMM com 2 GB deve ser qualificado pelo swap registrado. A falta de teste estatístico, metadados completos de ambiente, benchmark de rede, Hyper-V, escala de contêineres e telemetria do host delimita o que pode ser concluído.
 

@@ -75,12 +75,14 @@ Cada script executa dez repetições por combinação de workload e concorrênci
 
 | Workload | Ferramenta e parâmetros |
 |---|---|
-| CPU | `sysbench`, máximo de primos 20.000; 1, 2, 4 e 8 threads |
-| Memória | `sysbench`, blocos de 1024 KiB, total de 10.240 MiB; 1, 2, 4 e 8 threads |
+| CPU (dados analisados) | `sysbench`, máximo de primos 20.000; 1, 2, 4 e 8 threads. Os logs foram coletados com o padrão de aproximadamente 10 s e sem aquecimento explícito (`--warmup-time`). |
+| Memória | `sysbench`, blocos de 1024 KiB, total fixo de 10.240 MiB; 1, 2, 4 e 8 threads. O término ocorre ao completar o volume, portanto a duração varia e não corresponde necessariamente aos 10 s padrão. |
 | I/O | `fio`, `randrw`, blocos de 4 KiB, arquivo de 256 MiB, 2 jobs, fila 16, 20 s, `time_based` e `direct=1`; dez execuções por configuração |
 | Redis | `redis-benchmark`, SET e GET, 100.000 requisições, 1, 2, 4 e 8 clientes; serviço iniciado em contêiner e aguardado por 3 s antes do benchmark |
 
 O benchmark de I/O grava em `/data/test_file.dat`, em uma pasta de resultados do host montada no contêiner por bind mount. Os contêineres Redis são removidos ao final de cada rodada. As imagens indicadas nos scripts usam tags, sem digest imutável registrado. Os logs informam `sysbench 1.0.17` e `fio 3.13`, mas não registram a versão do Redis nem os digests usados nas execuções. Em 06/12/2026 foi possível inspecionar as imagens atualmente em cache e consultar suas versões; isso não prova que os mesmos digests foram usados nas rodadas anteriores. O parâmetro `-Cenario` apenas identifica os diretórios dos logs; a seleção do backend e dos recursos é feita fora dos scripts.
+
+Nos dados analisados, CPU é uma medição limitada pelo padrão de aproximadamente 10 s do sysbench, enquanto memória é limitada pelo volume total transferido (10.240 MiB), com duração dependente do desempenho observado. Após a coleta desses dados, o script de CPU foi atualizado para 30 s de medição (`--time=30`) e 5 s de aquecimento (`--warmup-time=5`). Essa alteração não afeta os logs e CSVs existentes. Para uma comparação com o novo protocolo, é necessário repetir todas as configurações de CPU sob as mesmas condições, mantendo os resultados antigos separados.
 
 Os logs são convertidos em CSV por configuração, repetição, concorrência/métrica, valor e unidade. Para as tabelas e gráficos, os valores são resumidos por média e desvio-padrão amostral das dez repetições. As barras de erro representam desvio-padrão; não foi aplicado teste de hipótese nem calculado intervalo de confiança. Métricas ausentes permanecem vazias no CSV.
 

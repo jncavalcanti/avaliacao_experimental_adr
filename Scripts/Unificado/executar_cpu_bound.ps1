@@ -18,7 +18,7 @@ for ($rep = 1; $rep -le 10; $rep++) {
         $arquivo = Join-Path $PastaResultados "cpu_rep_${rep}_threads_${threads}.txt"
 
         Invoke-DockerBenchmark `
-            -Arguments @("run", "--rm", "severalnines/sysbench", "sysbench", "--test=cpu", "--cpu-max-prime=20000", "--threads=$threads", "run") `
+            -Arguments @("run", "--rm", "severalnines/sysbench", "sysbench", "--test=cpu", "--cpu-max-prime=20000", "--threads=$threads", "--time=30", "--warmup-time=5", "run") `
             -OutputPath $arquivo `
             -FailureMessage "O benchmark de CPU falhou na repetição $rep com $threads threads."
     }

@@ -16,8 +16,8 @@ Os scripts PowerShell unificados chamam o Docker CLI. Execute-os no PowerShell a
 
 | Script | Função |
 |---|---|
-| `Scripts\Unificado\executar_cpu_bound.ps1` | Executa o sysbench de CPU 10 vezes para cada configuração de 1, 2, 4 e 8 threads, com limite de primos 20.000. |
-| `Scripts\Unificado\executar_memory_bound.ps1` | Executa o sysbench de memória 10 vezes para cada configuração de 1, 2, 4 e 8 threads, com blocos de 1.024 KiB e transferência total de 10.240 MiB. |
+| `Scripts\Unificado\executar_cpu_bound.ps1` | Executa o sysbench de CPU 10 vezes para cada configuração de 1, 2, 4 e 8 threads, com limite de primos 20.000, 30 s de medição (`--time=30`) e 5 s de aquecimento (`--warmup-time=5`). |
+| `Scripts\Unificado\executar_memory_bound.ps1` | Executa o sysbench de memória 10 vezes para cada configuração de 1, 2, 4 e 8 threads, com blocos de 1.024 KiB e transferência total fixa de 10.240 MiB. O tempo varia conforme a execução; não é um teste de 10 s. |
 | `Scripts\Unificado\executar_io_bound.ps1` | Executa fio 10 vezes para leitura/escrita aleatória, arquivo de 256 MiB, blocos de 4 KiB, dois jobs, fila de profundidade 16 e duração de 20 segundos. |
 | `Scripts\Unificado\executar_redis_cloud_native.ps1` | Inicia um container Redis temporário e executa `redis-benchmark` para SET e GET, 100.000 requisições e concorrência de 1, 2, 4 e 8 clientes. O container é removido ao final de cada teste. |
 | `Scripts\Unificado\DockerBenchmark.ps1` | Define a função comum `Invoke-DockerBenchmark`, que executa o Docker CLI, salva a saída no log indicado e sinaliza falhas pelo código de saída. |
@@ -26,6 +26,8 @@ Os scripts PowerShell unificados chamam o Docker CLI. Execute-os no PowerShell a
 | `Scripts\gerar_grafico_pc.py` | Gera o gráfico SVG a partir do CSV de `PC_8gb` ou `PC_16gb`. |
 
 O parâmetro obrigatório `-Cenario` aceita letras, números, hífen e sublinhado. Ele compõe os nomes das pastas `resultados_<cenario>_cpu`, `resultados_<cenario>_memoria`, `resultados_<cenario>_io` e `resultados_<cenario>_redis` dentro do diretório de trabalho atual. Uma nova execução usando o mesmo cenário pode sobrescrever os logs correspondentes.
+
+**Compatibilidade dos resultados de CPU:** os CSVs e gráficos atualmente versionados foram gerados antes dessa alteração, com o padrão anterior do sysbench (aproximadamente 10 s e sem aquecimento explícito). Portanto, eles não representam o novo protocolo de 30 s + 5 s. Para atualizar a comparação, repita todas as combinações de CPU em todos os hosts e backends com o mesmo script e os mesmos recursos; não misture as novas medições com os logs antigos. Preserve os logs atuais antes de qualquer reexecução, pois uma execução com o mesmo `-Cenario` sobrescreve os arquivos. O CSV atual não será atualizado até que novas execuções comparáveis sejam processadas.
 
 Exemplo de execução para WSL2 com 2 GB, partindo da raiz do repositório:
 
@@ -64,6 +66,7 @@ O gerador calcula a média e o desvio-padrão amostral das dez repetições. Mar
 ## Metodologia e limitações
 
 - A configuração de comparação principal usa 4 vCPUs e 4 GB de RAM, definida no ambiente Docker Desktop/`.wslconfig` antes das execuções, não por flags nos comandos dos contêineres. A rodada adicional Docker VMM de 2 GB no PC_8gb foi configurada com 2064 MiB de memória e 1024 MiB de swap, conforme a interface do Docker Desktop. O CSV registra o cenário nominal, mas não captura telemetria independente dos limites efetivos; diferenças de swap devem ser consideradas ao interpretar o efeito da memória.
+- O script de CPU atualmente configura 5 s de aquecimento e 30 s de medição. Os logs e resultados já existentes foram coletados com o protocolo anterior (padrão do sysbench de aproximadamente 10 s, sem aquecimento explícito); essa alteração do script não modifica retroativamente os dados.
 - O PC_16gb também contém logs para Docker VMM nominal de 2 GB. Os limites de RAM, swap e CPU efetivamente aplicados nesse cenário não estão registrados nos artefatos consultados; não devem ser inferidos do nome da pasta ou do CSV.
 - O PC_8gb foi identificado como um ASUS Vivobook Go E1504FA com Ryzen 5 7520U e 8 GB de RAM. O relatório registra também as versões atuais de Windows/WSL/Docker desse computador, distinguindo-as das versões históricas não registradas nos logs.
 - O fio grava com I/O direto em `/data/test_file.dat`, dentro do diretório de resultados do host montado no contêiner por bind mount ([script de I/O](Scripts/Unificado/executar_io_bound.ps1)). Assim, os resultados incluem o comportamento desse caminho de armazenamento e do backend; a diferença acentuada observada é compatível com essa integração e não representa uma medição isolada do disco virtual. No PC_16gb, a média do cenário principal é aproximadamente 239,5 MiB/s no Docker VMM e 9,1 MiB/s no WSL2; no PC_8gb, aproximadamente 137,5 e 8,5 MiB/s.

@@ -121,15 +121,15 @@ No PC\_16gb, a configuração Docker VMM nominal de 2 GB foi informada como limi
 \hline
 Workload & Ferramenta e parâmetros registrados\\
 \hline
-CPU & \texttt{sysbench}; limite de primos 20.000; 1, 2, 4 e 8 threads.\\
-Memória & \texttt{sysbench}; blocos de 1.024 KiB, transferência total de 10.240 MiB e 1, 2, 4 e 8 threads.\\
+CPU (dados analisados) & \texttt{sysbench}; limite de primos 20.000; 1, 2, 4 e 8 threads. Os logs foram coletados com o padrão de aproximadamente 10 segundos e sem aquecimento explícito (\texttt{--warmup-time}).\\
+Memória & \texttt{sysbench}; blocos de 1.024 KiB, transferência total fixa de 10.240 MiB e 1, 2, 4 e 8 threads. A duração varia conforme o desempenho; não é limitada a 10 segundos.\\
 I/O & \texttt{fio}; leitura e escrita randômicas, blocos de 4 KiB, arquivo de 256 MiB, dois jobs, profundidade de fila 16 e execução de 20 segundos. O arquivo fica em diretório do host montado no contêiner por bind mount.\\
 Redis & \texttt{redis-benchmark}; operações SET e GET, 100.000 requisições e 1, 2, 4 e 8 clientes. O serviço é iniciado em contêiner e aguardado por três segundos antes do benchmark.\\
 \hline
 \end{tabular}
 \end{table}
 
-As versões registradas nos logs são \texttt{sysbench 1.0.17} e \texttt{fio 3.13}. Os logs não identificam a versão do Redis nem os digests das imagens usados historicamente; as imagens são referidas por tags mutáveis. Para cada grupo, os resultados são resumidos pela média e pelo desvio-padrão amostral das dez repetições. Não foram realizados testes de hipótese nem calculados intervalos de confiança.
+Após a coleta dos logs analisados, o script de CPU foi atualizado para 30 segundos de medição (\texttt{--time=30}) e 5 segundos de aquecimento (\texttt{--warmup-time=5}); essa atualização não altera retroativamente os resultados apresentados. Portanto, estes resultados de CPU correspondem ao protocolo anterior, aproximadamente 10 segundos sem aquecimento. Uma nova comparação com o script atualizado exige repetir todas as configurações de CPU sob o mesmo protocolo e manter as novas medições separadas. As versões registradas nos logs são \texttt{sysbench 1.0.17} e \texttt{fio 3.13}. Os logs não identificam a versão do Redis nem os digests das imagens usados historicamente; as imagens são referidas por tags mutáveis. Para cada grupo, os resultados são resumidos pela média e pelo desvio-padrão amostral das dez repetições. Não foram realizados testes de hipótese nem calculados intervalos de confiança.
 
 \section{Resultados}
 

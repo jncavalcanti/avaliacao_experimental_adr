@@ -17,8 +17,13 @@ for ($rep = 1; $rep -le 10; $rep++) {
         Write-Host "Testando com $threads thread(s)..."
         $arquivo = Join-Path $PastaResultados "cpu_rep_${rep}_threads_${threads}.txt"
 
+        Write-Host "Aquecimento de CPU por 5 segundos..."
         Invoke-DockerBenchmark `
-            -Arguments @("run", "--rm", "severalnines/sysbench", "sysbench", "--test=cpu", "--cpu-max-prime=20000", "--threads=$threads", "--time=30", "--warmup-time=5", "run") `
+            -Arguments @("run", "--rm", "severalnines/sysbench", "sysbench", "--test=cpu", "--cpu-max-prime=20000", "--threads=$threads", "--time=5", "run") `
+            -FailureMessage "O aquecimento de CPU falhou na repetição $rep com $threads threads."
+
+        Invoke-DockerBenchmark `
+            -Arguments @("run", "--rm", "severalnines/sysbench", "sysbench", "--test=cpu", "--cpu-max-prime=20000", "--threads=$threads", "--time=30", "run") `
             -OutputPath $arquivo `
             -FailureMessage "O benchmark de CPU falhou na repetição $rep com $threads threads."
     }

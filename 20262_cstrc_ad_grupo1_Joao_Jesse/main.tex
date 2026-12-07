@@ -9,17 +9,12 @@
 
 \title{Avaliação comparativa de desempenho do Docker VMM e do WSL 2 em workloads de CPU, memória, I/O e Redis}
 
-\author{João Calheiros Cavalcanti Neto\inst{1}, Jesse do Nascimento Alves\inst{2}}
+\author{João Calheiros Cavalcanti Neto\inst{1}, Jesse do Nascimento Alves\inst{1}}
 
 \address{Curso Superior de Tecnologia em Redes de Computadores\\
 Instituto Federal da Paraíba (IFPB)\\
 João Pessoa -- PB -- Brasil\\
-\email{joao.calheiros@academico.ifpb.edu.br}
-\nextinstitute
-Curso Superior de Tecnologia em Redes de Computadores\\
-Instituto Federal da Paraíba (IFPB)\\
-João Pessoa -- PB -- Brasil\\
-\email{jesse.alves@academico.ifpb.edu.br}
+\email{joao.calheiros@academico.ifpb.edu.br, jesse.alves@academico.ifpb.edu.br}
 }
 
 \begin{document}
@@ -104,6 +99,46 @@ Docker VMM, nominal 2 GB & 4 CPUs; limite de 2,6 GiB & 1.024 MiB & Confirmação
 Docker VMM, 4 GB & 4 CPUs; 4 GB & Não informado & Confirmação do autor; não capturada automaticamente nos logs.\\
 WSL 2, 2 GB & \texttt{processors=4}; \texttt{memory=2GB} & Não informado & Confirmação do autor; não capturada automaticamente nos logs.\\
 WSL 2, 4 GB & \texttt{processors=4}; \texttt{memory=4GB} & Não informado & Confirmação do autor; não capturada automaticamente nos logs.\\
+\hline
+\end{tabular}
+\end{table}
+
+Uma coleta complementar do PC\_8gb também foi realizada em 6 de dezembro de 2026. A Tabela~\ref{tab:pc8-ambiente-atual} resume o hardware e o software observados nessa data; assim como no PC\_16gb, esses valores atuais não comprovam as condições históricas das baterias.
+
+\begin{table}[htbp]
+\centering
+\caption{PC\_8gb: especificações e versões observadas na coleta atual de 6 de dezembro de 2026}
+\label{tab:pc8-ambiente-atual}
+\scriptsize
+\begin{tabular}{p{3.1cm}p{10.7cm}}
+\hline
+Item & Valor observado; não é evidência histórica das rodadas\\
+\hline
+Computador e CPU & ASUS Vivobook Go E1504FA; AMD Ryzen 5 7520U, 4 núcleos e 8 processadores lógicos. Frequência máxima reportada: 2.801 MHz; BIOS E1504FA.310.\\
+Memória & 8 GB instalados; 7,28 GiB reconhecidos pelo Windows; dois módulos Micron de 4 GB, velocidade reportada de 5.500 MHz.\\
+Windows & Windows 11 Home Single Language, build 26300.9974.\\
+Docker & Docker Desktop 4.100.0; CLI e Engine 29.9.3; kernel Linux do Engine \texttt{7.0.14-linuxkit}.\\
+WSL & WSL 3.0.5.0; kernel \texttt{6.18.58.1-1}; WSLg 1.0.79.\\
+Configuração observada & Em 6 de dezembro, o Docker Desktop indicava Docker VMM, 4 CPUs e 2.064 MiB; o Engine reportava 4 CPUs e 2.073.890.816 bytes de memória. O \texttt{.wslconfig} atual contém \texttt{memory=4GB} e foi modificado em 20 de novembro, às 16h49. Essas leituras atuais não se aplicam automaticamente a todas as rodadas.\\
+\hline
+\end{tabular}
+\end{table}
+
+Para o PC\_8gb, a Tabela~\ref{tab:pc8-configuracoes} separa as configurações documentadas de cada cenário das lacunas de evidência histórica. O estudo descreve uma configuração geral de 4 vCPUs, mas esse limite não foi verificado por execução. A captura da interface para Docker VMM nominal de 2 GB é específica dessa rodada; para os demais cenários, o nome no conjunto de dados e a configuração atual não comprovam, por si sós, os recursos efetivos durante cada execução.
+
+\begin{table}[htbp]
+\centering
+\caption{Configurações e evidências disponíveis para as baterias do PC\_8gb}
+\label{tab:pc8-configuracoes}
+\scriptsize
+\begin{tabular}{p{1.8cm}p{2.5cm}p{2.4cm}p{1.5cm}p{5.3cm}}
+\hline
+Cenário & CPU indicada & Memória indicada & Swap & Evidência e ressalva\\
+\hline
+Docker VMM, nominal 2 GB & 4 vCPUs no setup geral; não verificado por log & 2.064 MiB na interface & 1.024 MiB & Captura compartilhada durante essa rodada; não comprova os recursos efetivos vistos por cada contêiner.\\
+Docker VMM, 4 GB & 4 vCPUs no setup geral; não verificado por log & 4 GB nominal & Não registrado & Cenário identificado nos logs; a configuração atual de 2.064 MiB foi observada após as rodadas e não comprova esta bateria.\\
+WSL 2, 2 GB & 4 vCPUs no setup geral; não verificado por log & 2 GB nominal & Não registrado & Cenário identificado nos logs; o arquivo de configuração de 2 GB não foi preservado.\\
+WSL 2, 4 GB & 4 vCPUs no setup geral; não verificado por log & 4 GB nominal & Não registrado & \texttt{.wslconfig} atual contém \texttt{memory=4GB}; a alteração registrada antecede a janela dos logs, mas não confirma a configuração efetiva em cada execução.\\
 \hline
 \end{tabular}
 \end{table}
@@ -226,6 +261,10 @@ O teste Redis é uma carga sintética local. Não representa necessariamente uma
 \textbf{Validade externa e conclusão.} Foram avaliados dois computadores e configurações específicas. No PC\_16gb, os valores de CPU e memória configurados entre baterias são confirmados pelo autor, mas não foram capturados automaticamente nos logs; versões históricas do sistema e do software, datas e ordem exatas, carga de fundo e confirmação direta da virtualização no UEFI permanecem sem comprovação. No PC\_8gb, as versões atuais também foram consultadas após os testes. Não há evidência suficiente para generalizar diferenças entre máquinas como efeito de RAM. As médias e desvios-padrão são descritivos: sem análise inferencial, não se afirma significância estatística.
 
 \textbf{Reprodutibilidade.} Os logs registram \texttt{sysbench} e \texttt{fio}, mas não a versão do Redis, os digests das imagens ou todos os limites efetivos. Tags mutáveis, versões históricas ausentes e condições não registradas limitam a repetição exata do experimento. Hyper-V, teste de rede dedicado, escala por número de contêineres e telemetria do host não fazem parte deste estudo.
+
+\section{Disponibilidade dos artefatos}
+
+Os códigos-fonte não são reproduzidos como listagens nem anexados ao PDF. Os artefatos de software do experimento, incluindo scripts de benchmark, processamento e geração de gráficos, bem como os logs e resultados derivados, estão disponíveis no repositório GitHub do projeto: \url{https://github.com/jncavalcanti/avaliacao_experimental_adr}.
 
 \section{Conclusão}
 

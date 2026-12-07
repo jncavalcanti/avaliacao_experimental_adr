@@ -6,16 +6,16 @@ Este guia serve para registrar as especificações do computador PC_16gb e as co
 
 - Registre a **data e hora da coleta** e indique se cada dado é **histórico do teste** ou apenas **atual**.
 - Não use a configuração atual como prova da configuração que estava ativa durante uma rodada antiga.
-- Se não houver evidência, escreva **Não registrado**. Não estime valores.
+- Se não houver evidência contemporânea nem confirmação do autor, escreva **Não registrado**. Identifique separadamente as confirmações do autor que não aparecem nos logs; não estime valores.
 - Uma captura de tela ou saída de comando ajuda a comprovar a coleta. Remova nomes de usuário, caminhos pessoais ou outras informações que não sejam relevantes antes de compartilhar.
 - Os logs do PC_16gb têm timestamps agrupados e idênticos por configuração; eles não bastam para determinar com segurança a ordem das execuções.
 
 ## O que já sabemos pelos artefatos
 
-- A árvore atual contém quatro configurações: Docker VMM (2 GB), Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB). A comparação principal entre backends usa os cenários nominais de 4 GB; Docker VMM (2 GB) é uma configuração adicional.
+- A árvore atual contém quatro configurações: Docker VMM (2 GB), Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB). A comparação principal entre backends usa os cenários nominais de 4 GB; as duas configurações nominais de 2 GB são complementares.
 - Há 520 arquivos de log `.txt`, 130 por configuração: 40 de CPU, 40 de memória, 10 de I/O e 40 de Redis. Existem também quatro arquivos `test_file.dat`, um em cada pasta de I/O; eles não são logs.
 - O CSV consolidado contém 4.640 registros de dados e representa as quatro combinações de backend e memória.
-- O protocolo documenta 4 vCPUs e 4 GB para a comparação principal; isso não comprova, por si só, os limites realmente aplicados em cada rodada.
+- O protocolo documenta 4 vCPUs e 4 GB para a comparação principal. O autor confirma as configurações manuais usadas nas baterias, detalhadas na seção 3, mas elas não foram capturadas automaticamente nos logs.
 - Há dez repetições por combinação de workload e concorrência.
 - Os logs registram `sysbench 1.0.17` e `fio 3.13`.
 - Os scripts usam as tags `severalnines/sysbench`, `xridge/fio` e `redis:alpine`; os logs não identificam os digests das imagens nem a versão histórica do Redis.
@@ -64,14 +64,16 @@ Get-CimInstance Win32_BIOS |
 | Versão do Docker Desktop | 4.100.0 (246961) | Atual |
 | Versão do Docker CLI | 29.9.3 | Atual |
 | Versão do Docker Engine/servidor | 29.9.3 | Atual |
-| Backend ativo em cada cenário | Não registrado historicamente; a CLI atual usa o contexto `desktop-linux`, mas isso não identifica o backend de cada rodada | Histórico não comprovado; verificar a interface do Docker Desktop |
+| Backend usado nas baterias | Docker VMM e WSL2, conforme confirmação do autor; o contexto `desktop-linux` da CLI não identifica o backend | Confirmação do autor; backend não registrado automaticamente no conteúdo dos logs |
 | Kernel Linux informado pelo Docker Engine | 7.0.14-linuxkit | Atual; `docker info` |
 | Versão do WSL | 3.0.5.0 | Atual; `wsl --version` |
 | Versão do kernel WSL | 6.18.58.1-1 | Atual; `wsl --version` |
-| Conteúdo de `.wslconfig` durante WSL2 2 GB | Não registrado nos artefatos consultados | Histórico |
-| Conteúdo de `.wslconfig` durante WSL2 4 GB | Não registrado nos artefatos consultados | Histórico |
+| Parâmetros de `.wslconfig` na bateria WSL2 2 GB | `memory=2GB`, `processors=4` | Confirmação do autor; não capturados automaticamente nos logs |
+| Parâmetros de `.wslconfig` na bateria WSL2 4 GB | `memory=4GB`, `processors=4` | Confirmação do autor; não capturados automaticamente nos logs |
 
-**Leitura atual de `.wslconfig` (2026-12-06):** o arquivo existe e contém `[wsl2]`, `memory=4GB` e `processors=4`. Isso não comprova qual conteúdo estava ativo durante as rodadas. No momento da consulta, o Engine Docker reportou 4 CPUs e 2.683.113.472 bytes de memória (aproximadamente 2,50 GiB); essa leitura atual não deve ser atribuída a um cenário histórico específico e não informa o swap configurado em cada rodada.
+**Configurações confirmadas pelo autor (não capturadas automaticamente nos logs):** foram executadas duas baterias Docker VMM com 4 CPUs, uma configurada com 4 GB de memória e outra com limite de memória de 2,6 GiB e 1.024 MiB de swap nos recursos do Docker Desktop. No WSL2, foram executadas duas baterias mantendo `processors=4` no `.wslconfig`, uma com `memory=2GB` e outra com `memory=4GB`. Essa confirmação descreve os valores configurados entre baterias, mas não substitui medições automáticas por execução nem determina a data, a ordem ou a associação individual de cada log.
+
+**Leitura atual de `.wslconfig` (2026-12-06):** o arquivo existe e contém `[wsl2]`, `memory=4GB` e `processors=4`. Essa leitura atual, isoladamente, não comprova o conteúdo histórico; as configurações por bateria foram confirmadas pelo autor acima. No momento da consulta, o Engine Docker reportou 4 CPUs e 2.683.113.472 bytes de memória (aproximadamente 2,50 GiB); essa leitura atual não deve ser atribuída a um cenário histórico específico e não informa o swap configurado em cada rodada.
 
 Comandos de consulta no PowerShell. Para consultar o Engine e imagens, deixe o Docker Desktop aberto e em execução:
 
@@ -91,14 +93,14 @@ Get-Content "$env:USERPROFILE\.wslconfig" -ErrorAction SilentlyContinue
 
 Preencha uma linha por configuração. Registre separadamente o valor configurado na interface/arquivo e o que o Engine reporta. Anexe ou identifique a evidência, se houver.
 
-| Cenário | vCPU configuradas | RAM nominal | RAM exibida/configurada | Swap configurado | Evidência histórica disponível? |
+| Cenário | vCPU configuradas | RAM nominal | RAM exibida/configurada | Swap configurado | Fonte da configuração |
 |---|---:|---:|---:|---:|---|
-| Docker VMM — 2 GB | Não registrado | 2 GB nominal no cenário/CSV | Não registrado | Não registrado | Não localizada nos artefatos de repositório consultados |
-| Docker VMM — 4 GB | 4 vCPUs no protocolo da comparação principal; aplicação na rodada não comprovada | 4 GB nominal | Não registrado | Não registrado | Não localizada nos artefatos de repositório consultados |
-| WSL2 — 2 GB | Não registrado por rodada | 2 GB nominal no cenário/CSV | Não registrado | Não registrado | Não localizada nos artefatos de repositório consultados |
-| WSL2 — 4 GB | 4 vCPUs no protocolo da comparação principal; aplicação na rodada não comprovada | 4 GB nominal | Não registrado | Não registrado | Não localizada nos artefatos de repositório consultados |
+| Docker VMM — 2 GB | 4 CPUs, conforme confirmação do autor | 2 GB nominal no cenário/CSV | Limite configurado de 2,6 GiB | 1.024 MiB | Confirmação do autor; não capturada automaticamente nos logs |
+| Docker VMM — 4 GB | 4 CPUs, conforme confirmação do autor | 4 GB | 4 GB configurados | Não informado pelo autor; não capturado nos logs | Confirmação do autor para CPU e memória |
+| WSL2 — 2 GB | `processors=4`, conforme confirmação do autor | 2 GB nominal no cenário/CSV | `memory=2GB` | Não informado pelo autor; não capturado nos logs | Confirmação do autor para CPU e memória |
+| WSL2 — 4 GB | `processors=4`, conforme confirmação do autor | 4 GB | `memory=4GB` | Não informado pelo autor; não capturado nos logs | Confirmação do autor para CPU e memória |
 
-Se só for possível consultar as configurações atuais, marque-as como **atuais** e não como históricas. Para WSL2, anote também se o arquivo `.wslconfig` existia e qual era seu conteúdo na época. Para Docker VMM, informe a tela de recursos do Docker Desktop e a data da captura.
+As configurações acima são confirmações do autor sobre as baterias, não capturas contemporâneas nem valores extraídos dos logs. Para uma reprodução futura, registre separadamente a tela de recursos do Docker Desktop e o conteúdo de `.wslconfig` com data e horário; não use leituras atuais como prova de valores históricos.
 
 ## 4. Imagens e versões dos benchmarks
 
@@ -148,7 +150,7 @@ Antes de enviar as informações, verifique:
 
 - [x] Hardware e edição/build do Windows registrados como leituras atuais; virtualização no UEFI ainda requer confirmação.
 - [x] Versões atuais de Docker Desktop, Engine e WSL registradas e rotuladas como atuais.
-- [ ] Evidência histórica dos recursos por cenário: não localizada no repositório; verificar se existe fora dele.
+- [x] Configurações de CPU e memória por bateria confirmadas pelo autor; valores não capturados automaticamente nos logs. Swap não informado para as baterias Docker VMM 4 GB e WSL2.
 - [x] Digest/versão Redis histórico registrado como **Não registrado**; digest do cache atual separado.
 - [x] Datas, ordem e condições sem evidência registradas como **Não registrado**.
 - [x] Informação histórica separada explicitamente do estado atual.

@@ -13,9 +13,9 @@ O repositório reúne automação e resultados preliminares para comparar worklo
   - **W3 — I/O:** fio, leitura/escrita randômica, blocos de 4 KiB, arquivo de 256 MiB, dois jobs, profundidade 16 e execução de 20 segundos.
   - **Redis:** `redis-benchmark`, operações SET e GET, 100.000 requisições e concorrência de 1, 2, 4 e 8 clientes.
 - Cada configuração é repetida dez vezes. Os scripts gravam saídas em arquivos separados por repetição e nível de concorrência/thread.
-- O diretório `resultados_preliminares/PC_16gb` contém **390 logs**: 130 para Docker VMM (4 GB), 130 para WSL2 (2 GB) e 130 para WSL2 (4 GB). Cada configuração tem 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis.
+- O diretório `resultados_preliminares/PC_16gb` contém **520 logs**: 130 para cada configuração Docker VMM (2 GB e 4 GB) e WSL2 (2 GB e 4 GB). Cada configuração tem 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis.
 - O script `Scripts/gerar_csv_benchmarks.py` exporta os resultados de PC_16gb ou PC_8gb para CSV; `Scripts/gerar_csv_16gb.py` permanece como atalho compatível para PC_16gb.
-- Os arquivos gerados são [`resultados_16gb_wsl2_vs_docker_vmm.csv`](resultados_preliminares/PC_16gb/resultados_16gb_wsl2_vs_docker_vmm.csv) e [`resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv`](resultados_preliminares/PC_8gb/resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv). O CSV de PC_16gb tem **3.480 linhas**, produzidas a partir de 390 logs; o CSV de PC_8gb tem **4.640 linhas**, produzidas a partir de 520 logs.
+- Os arquivos gerados são [`resultados_16gb_wsl2_vs_docker_vmm.csv`](resultados_preliminares/PC_16gb/resultados_16gb_wsl2_vs_docker_vmm.csv) e [`resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv`](resultados_preliminares/PC_8gb/resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv). Cada CSV tem **4.640 linhas**, produzidas a partir de 520 logs.
 - O diretório `resultados_preliminares/PC_8gb` contém **520 logs de benchmark**: 130 para cada configuração — Docker VMM (2 GB e 4 GB) e WSL2 (2 GB e 4 GB). Cada configuração inclui 40 logs de CPU, 40 de memória, 10 de I/O e 40 de Redis.
 - Os quatro scripts da pasta WSL2 foram ajustados para definir `CENARIO="wsl2"`, identificando corretamente o ambiente nos diretórios de saída.
 - A pasta `Scripts/Unificado` contém um script PowerShell por workload (CPU, memória, I/O e Redis). Eles usam o Docker CLI sem selecionar o hipervisor; essa seleção permanece no Docker Desktop.
@@ -29,7 +29,7 @@ py -3 Scripts\gerar_csv_benchmarks.py PC_16gb
 py -3 Scripts\gerar_csv_benchmarks.py PC_8gb
 ```
 
-O formato é longo (uma linha por métrica) e mantém unidade, repetição, backend e memória configurada. O PC_16gb contém Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB); sua comparação principal entre backends usa **4 GB de RAM e 4 vCPUs**. O PC_8gb contém Docker VMM e WSL2 com 2 GB e 4 GB, permitindo comparação entre os backends em ambos os limites nominais de memória. A rodada adicional do Docker VMM com 2 GB foi configurada na interface com 2064 MiB de memória e 1024 MiB de swap; essa diferença de swap deve ser considerada ao interpretar os resultados como efeito exclusivo da RAM. Métricas que não aparecem nos logs ficam vazias, não são tratadas como zero. No I/O, largura de banda e IOPS representam o total dos dois jobs do fio; latências e percentis são identificados por job porque o log não fornece percentis agregados.
+O formato é longo (uma linha por métrica) e mantém unidade, repetição, backend e memória configurada. O PC_16gb contém Docker VMM e WSL2 com 2 GB e 4 GB; sua comparação principal entre backends usa **4 GB de RAM e 4 vCPUs**, e as configurações de 2 GB são complementares. O PC_8gb também contém Docker VMM e WSL2 com 2 GB e 4 GB, permitindo comparação entre os backends em ambos os limites nominais de memória. A rodada adicional do Docker VMM com 2 GB no PC_8gb foi configurada na interface com 2064 MiB de memória e 1024 MiB de swap; essa diferença de swap deve ser considerada ao interpretar os resultados como efeito exclusivo da RAM. Métricas que não aparecem nos logs ficam vazias, não são tratadas como zero. No I/O, largura de banda e IOPS representam o total dos dois jobs do fio; latências e percentis são identificados por job porque o log não fornece percentis agregados.
 
 Para executar uma rodada, selecione o backend desejado no Docker Desktop, abra o PowerShell na pasta da máquina (`resultados_preliminares/PC_8gb` ou `resultados_preliminares/PC_16gb`) e chame o script com um rótulo para separar a saída. Por exemplo:
 
@@ -61,9 +61,10 @@ As configurações disponíveis são:
 
 | Host | Configuração | Uso na comparação |
 |---|---|---|
+| PC_16gb | Docker VMM, 2 GB | Análise complementar de restrição de memória |
 | PC_16gb | Docker VMM, 4 GB | Comparação principal com WSL2 em 4 GB |
+| PC_16gb | WSL2, 2 GB | Análise complementar de restrição de memória |
 | PC_16gb | WSL2, 4 GB | Comparação principal com Docker VMM em 4 GB |
-| PC_16gb | WSL2, 2 GB | Configuração adicional; não tem par Docker VMM de 2 GB neste host |
 | PC_8gb | Docker VMM e WSL2, 2 GB e 4 GB | Matriz nominal 2 backends × 2 limites de memória |
 
 A configuração principal foi registrada como 4 vCPUs e 4 GB, definidos externamente no Docker Desktop ou em `.wslconfig`. Os scripts chamam o Docker CLI, mas não aplicam nem verificam limites por `--cpus` ou `--memory`. Na rodada Docker VMM nominal de 2 GB do PC_8gb, a captura de configuração mostrou 2064 MiB de memória e 1024 MiB de swap. Portanto, essa comparação não isola o efeito da RAM sem considerar swap.
@@ -121,7 +122,7 @@ As tabelas abaixo foram recalculadas diretamente dos CSVs atuais. Cada célula a
 
 ### PC_16gb
 
-O CSV e o gráfico contêm três séries: Docker VMM (4 GB), WSL2 (2 GB) e WSL2 (4 GB). A comparação principal entre backends usa apenas o cenário simétrico de 4 GB de RAM e 4 vCPUs: WSL2 (4 GB) versus Docker VMM (4 GB). WSL2 (2 GB) é mostrado como configuração adicional. As barras de erro mostram o desvio-padrão; os marcadores distinguem as séries. Os dois subpainéis de I/O usam escalas independentes.
+O CSV e o gráfico contêm quatro séries: Docker VMM (2 GB e 4 GB) e WSL2 (2 GB e 4 GB). A comparação principal entre backends usa apenas o cenário simétrico de 4 GB de RAM e 4 vCPUs: WSL2 (4 GB) versus Docker VMM (4 GB). As duas configurações nominais de 2 GB são complementares; os limites históricos efetivamente aplicados e o swap por cenário não estão registrados no guia do PC_16gb. As barras de erro mostram o desvio-padrão amostral; os marcadores distinguem as séries. Os dois subpainéis de I/O usam escalas independentes.
 
 ![Gráfico comparativo dos benchmarks no PC_16gb](resultados_preliminares/PC_16gb/grafico_pc_16gb.svg)
 
@@ -131,47 +132,47 @@ Para facilitar a leitura do Redis, o gráfico dedicado separa as operações SET
 
 ### CPU — eventos por segundo
 
-| Threads | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
-|---:|---:|---:|---:|
-| 1 | 1.444,9 (4,1) | 1.397,8 (12,7) | 1.397,6 (11,3) |
-| 2 | 2.923,0 (6,0) | 2.839,3 (12,0) | 2.843,6 (8,8) |
-| 4 | 5.593,1 (181,0) | 5.212,7 (121,5) | 5.114,1 (130,3) |
-| 8 | 5.648,5 (110,5) | 5.017,0 (167,8) | 5.084,6 (190,7) |
+| Threads | Docker VMM (2 GB) | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
+|---:|---:|---:|---:|---:|
+| 1 | 1.458,2 (7,2) | 1.444,9 (4,1) | 1.397,8 (12,7) | 1.397,6 (11,3) |
+| 2 | 2.828,7 (74,4) | 2.923,0 (6,0) | 2.839,3 (12,0) | 2.843,6 (8,8) |
+| 4 | 4.756,1 (235,6) | 5.593,1 (181,0) | 5.212,7 (121,5) | 5.114,1 (130,3) |
+| 8 | 4.686,1 (234,9) | 5.648,5 (110,5) | 5.017,0 (167,8) | 5.084,6 (190,7) |
 
 O throughput cresce até quatro threads e praticamente satura em oito. No par principal de 4 GB, Docker VMM fica acima do WSL2 em todas as configurações; a diferença é maior com quatro e oito threads.
 
 ### Memória — MiB/s
 
-| Threads | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
-|---:|---:|---:|---:|
-| 1 | 28.382,9 (411,2) | 27.778,7 (1.249,2) | 26.781,4 (1.785,9) |
-| 2 | 48.580,2 (829,5) | 48.797,5 (1.732,8) | 48.918,9 (1.876,3) |
-| 4 | 78.232,9 (10.813,0) | 68.777,2 (7.906,4) | 75.102,8 (11.328,0) |
-| 8 | 76.687,3 (8.627,3) | 68.601,0 (8.707,7) | 72.955,0 (9.140,5) |
+| Threads | Docker VMM (2 GB) | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
+|---:|---:|---:|---:|---:|
+| 1 | 28.869,6 (679,1) | 28.382,9 (411,2) | 27.778,7 (1.249,2) | 26.781,4 (1.785,9) |
+| 2 | 47.926,8 (2.706,9) | 48.580,2 (829,5) | 48.797,5 (1.732,8) | 48.918,9 (1.876,3) |
+| 4 | 67.462,8 (8.738,0) | 78.232,9 (10.813,0) | 68.777,2 (7.906,4) | 75.102,8 (11.328,0) |
+| 8 | 64.320,7 (7.494,4) | 76.687,3 (8.627,3) | 68.601,0 (8.707,7) | 72.955,0 (9.140,5) |
 
 No par de 4 GB, os resultados são próximos em duas threads e Docker VMM fica acima em uma, quatro e oito. A dispersão é maior em quatro e oito threads; diferenças pequenas devem ser interpretadas com cautela.
 
 ### I/O — largura de banda por tipo de operação
 
-| Operação | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
-|:---|---:|---:|---:|
-| Leitura | 239,5 (3,9) MiB/s | 9,7 (1,1) MiB/s | 9,1 (1,3) MiB/s |
-| Escrita | 239,7 (3,9) MiB/s | 9,7 (1,1) MiB/s | 9,0 (1,3) MiB/s |
+| Operação | Docker VMM (2 GB) | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
+|:---|---:|---:|---:|---:|
+| Leitura | 227,4 (1,1) MiB/s | 239,5 (3,9) MiB/s | 9,7 (1,1) MiB/s | 9,1 (1,3) MiB/s |
+| Escrita | 227,6 (0,8) MiB/s | 239,7 (3,9) MiB/s | 9,7 (1,1) MiB/s | 9,0 (1,3) MiB/s |
 
 No par principal, Docker VMM registra cerca de 26 vezes a largura de banda do WSL2. A diferença aparece nos logs e no CSV e é compatível com as características do caminho de bind mount e da integração de cada backend; não deve ser lida como comparação isolada do disco virtual.
 
 ### Redis — requisições por segundo
 
-| Clientes | Operação | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
-|---:|:---|---:|---:|---:|
-| 1 | SET | 24.640,7 (354,6) | 24.472,4 (455,3) | 24.457,6 (397,4) |
-| 1 | GET | 24.857,5 (335,1) | 24.678,1 (480,6) | 24.845,7 (209,2) |
-| 2 | SET | 47.174,3 (482,6) | 50.814,6 (1.198,3) | 51.333,8 (922,2) |
-| 2 | GET | 47.130,8 (631,1) | 51.080,8 (1.706,6) | 51.430,2 (1.038,0) |
-| 4 | SET | 137.690,8 (1.976,8) | 126.765,8 (2.345,7) | 126.085,2 (2.526,5) |
-| 4 | GET | 142.791,3 (2.378,6) | 131.201,1 (1.670,9) | 131.712,8 (2.636,0) |
-| 8 | SET | 159.546,9 (3.189,0) | 144.730,3 (1.416,8) | 144.338,3 (1.660,5) |
-| 8 | GET | 152.808,3 (1.838,5) | 139.752,1 (2.090,8) | 140.077,0 (3.068,1) |
+| Clientes | Operação | Docker VMM (2 GB) | Docker VMM (4 GB) | WSL2 (2 GB) | WSL2 (4 GB) |
+|---:|:---|---:|---:|---:|---:|
+| 1 | SET | 24.404,9 (205,2) | 24.640,7 (354,6) | 24.472,4 (455,3) | 24.457,6 (397,4) |
+| 1 | GET | 24.489,0 (264,3) | 24.857,5 (335,1) | 24.678,1 (480,6) | 24.845,7 (209,2) |
+| 2 | SET | 46.281,6 (487,9) | 47.174,3 (482,6) | 50.814,6 (1.198,3) | 51.333,8 (922,2) |
+| 2 | GET | 46.563,0 (655,1) | 47.130,8 (631,1) | 51.080,8 (1.706,6) | 51.430,2 (1.038,0) |
+| 4 | SET | 133.337,1 (5.621,7) | 137.690,8 (1.976,8) | 126.765,8 (2.345,7) | 126.085,2 (2.526,5) |
+| 4 | GET | 139.206,8 (3.608,1) | 142.791,3 (2.378,6) | 131.201,1 (1.670,9) | 131.712,8 (2.636,0) |
+| 8 | SET | 155.365,6 (6.036,2) | 159.546,9 (3.189,0) | 144.730,3 (1.416,8) | 144.338,3 (1.660,5) |
+| 8 | GET | 149.178,8 (4.409,1) | 152.808,3 (1.838,5) | 139.752,1 (2.090,8) | 140.077,0 (3.068,1) |
 
 No par de 4 GB, as taxas são praticamente iguais com um cliente; WSL2 fica acima com dois clientes, e Docker VMM fica acima com quatro e oito. O throughput aumenta com a concorrência, mas não proporcionalmente ao número de clientes.
 
@@ -289,7 +290,7 @@ Esses resultados descrevem os PCs e configurações avaliados. Para fortalecer a
 
 ## 9. Conclusões
 
-O projeto já dispõe de dados para comparar quatro workloads em dois computadores: 390 logs e 3.480 linhas de CSV para PC_16gb, e 520 logs e 4.640 linhas para PC_8gb. No PC_16gb, a comparação principal entre backends usa 4 GB nominais; no PC_8gb, há uma matriz nominal de Docker VMM e WSL2 com 2 GB e 4 GB. Os resultados mostram diferenças que variam por workload e concorrência. A maior diferença observada foi no I/O do caminho de bind mount; em CPU e Redis, a liderança muda conforme host, backend e nível de concorrência.
+O projeto já dispõe de dados para comparar quatro workloads em dois computadores: 520 logs e 4.640 linhas de CSV em cada máquina. No PC_16gb, a comparação principal entre backends usa 4 GB nominais, com as configurações de 2 GB como análise complementar; no PC_8gb, há uma matriz nominal de Docker VMM e WSL2 com 2 GB e 4 GB. Os resultados mostram diferenças que variam por workload e concorrência. A maior diferença observada foi no I/O do caminho de bind mount; em CPU e Redis, a liderança muda conforme host, backend e nível de concorrência.
 
 Assim, os artefatos sustentam conclusões descritivas sobre estas execuções, mas não demonstram superioridade universal de um backend nem que a quantidade de RAM, isoladamente, cause as diferenças entre PCs. O resultado de Docker VMM com 2 GB deve ser qualificado pelo swap registrado. A falta de teste estatístico, metadados completos de ambiente, benchmark de rede, Hyper-V, escala de contêineres e telemetria do host delimita o que pode ser concluído.
 

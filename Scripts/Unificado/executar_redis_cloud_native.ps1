@@ -2,8 +2,7 @@
 # Fatores variados: quantidade de instâncias Redis (-Containers; cada uma com seu cliente
 # redis-benchmark em outro container) x clientes simultâneos por instância (-Clientes).
 # A saída é CSV (rps, latência média, p50, p95, p99...), além de "info memory" de cada servidor.
-# Para pressionar a memória (fator 2 GB x 4 GB), aumente -Chaves e -TamanhoValor
-# (ex.: -Chaves 1000000 -TamanhoValor 1024 ~ 1 GB por instância).
+# O uso de memória depende do número de chaves e do tamanho dos valores.
 param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')]

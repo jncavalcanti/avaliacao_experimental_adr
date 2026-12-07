@@ -1,6 +1,8 @@
 import argparse
 import csv
+import json
 import re
+from datetime import datetime, timedelta
 from pathlib import Path
 
 
@@ -19,21 +21,46 @@ CSV_FIELDS = (
 
 SCENARIOS_BY_MACHINE = {
     "PC_16gb": (
-        ("Docker VMM", "resultados_docker_vmm_2gb", "2"),
         ("Docker VMM", "resultados_docker_vmm_4gb", "4"),
-        ("WSL2", "resultados_wsl2", None),
+        ("WSL2", "resultados_wsl2", "4"),
     ),
     "PC_8gb": (
-        ("Docker VMM", "resultados_docker_vmm_2gb", "2"),
         ("Docker VMM", "resultados_docker_vmm_4gb", "4"),
-        ("WSL2", "resultados_wsl2_2gb", "2"),
         ("WSL2", "resultados_wsl2_4gb", "4"),
     ),
 }
 OUTPUT_NAMES = {
     "PC_16gb": "resultados_16gb_wsl2_vs_docker_vmm.csv",
-    "PC_8gb": "resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv",
+    "PC_8gb": "resultados_8gb_wsl2_vs_docker_vmm.csv",
 }
+SUPPLEMENTAL_CSV_NAME = "resultados_4gb_multicontainer.csv"
+SUPPLEMENTAL_SCENARIOS = (
+    ("PC_8gb", "Docker VMM", "resultados_vmm_4gb"),
+    ("PC_8gb", "WSL2", "resultados_wsl2_4gb"),
+    ("PC_16gb", "Docker VMM", "resultados_docker_vmm_4gb"),
+    ("PC_16gb", "WSL2", "resultados_wsl2_4gb"),
+)
+EXPECTED_SUPPLEMENTAL_EXECUTIONS = {
+    (repetition, containers, concurrency)
+    for repetition in range(1, 6)
+    for containers in (1, 4)
+    for concurrency in (1, 2, 4, 8)
+}
+SUPPLEMENTAL_FIELDS = (
+    "maquina",
+    "backend",
+    "memoria_gb",
+    "workload",
+    "repeticao",
+    "containers",
+    "concorrencia",
+    "instancia_container",
+    "operacao_ou_metrica",
+    "valor",
+    "unidade",
+    "timestamp",
+    "fase",
+)
 WORKLOADS = ("cpu", "memoria", "io", "redis")
 PERCENTILES = (50, 95, 99)
 NUMBER = r"([\d.]+)"
@@ -441,6 +468,442 @@ def parse_redis(path, text, scenario, machine, rows):
         )
 
 
+def add_supplemental_metric(
+    rows,
+    machine,
+    backend,
+    workload,
+    repetition,
+    containers,
+    concurrency,
+    container_instance,
+    metric,
+    value,
+    unit,
+    *,
+    timestamp="",
+    phase="medicao",
+):
+    rows.append(
+        {
+            "maquina": machine,
+            "backend": backend,
+            "memoria_gb": 4,
+            "workload": workload,
+            "repeticao": repetition,
+            "containers": containers,
+            "concorrencia": concurrency,
+            "instancia_container": container_instance,
+            "operacao_ou_metrica": metric,
+            "valor": "" if value is None else value,
+            "unidade": unit,
+            "timestamp": timestamp,
+            "fase": phase,
+        }
+    )
+
+
+def parse_fio_json(path, text, context, rows):
+    machine, backend, repetition, containers, concurrency, container_instance = context
+    result = json.loads(text)
+    jobs = result.get("jobs", [])
+    if not jobs:
+        raise ValueError(f"Nenhum job fio encontrado em {path}")
+
+    for operation, label in (("read", "leitura"), ("write", "escrita")):
+        measurements = [job.get(operation, {}) for job in jobs]
+        bandwidth = sum(
+            metric.get("bw_bytes", metric.get("bw", 0) * 1024) or 0
+            for metric in measurements
+        ) / (1024 * 1024)
+        iops = sum(metric.get("iops", 0) or 0 for metric in measurements)
+        total_ios = sum(metric.get("total_ios", 0) or 0 for metric in measurements)
+        latency_mean = (
+            sum(
+                (metric.get("clat_ns", {}).get("mean", 0) or 0)
+                * (metric.get("total_ios", 0) or 0)
+                for metric in measurements
+            )
+            / total_ios
+            / 1000
+            if total_ios
+            else None
+        )
+        for metric, value, unit in (
+            ("largura_banda", bandwidth, "MiB/s"),
+            ("iops", iops, "IOPS"),
+            ("latencia_media", latency_mean, "us"),
+        ):
+            add_supplemental_metric(
+                rows,
+                machine,
+                backend,
+                "io",
+                repetition,
+                containers,
+                concurrency,
+                container_instance,
+                f"{label}_{metric}",
+                value,
+                unit,
+            )
+
+        if len(measurements) == 1:
+            percentiles = measurements[0].get("clat_ns", {}).get("percentile", {})
+            for percentile in PERCENTILES:
+                value = percentiles.get(f"{percentile:.6f}")
+                add_supplemental_metric(
+                    rows,
+                    machine,
+                    backend,
+                    "io",
+                    repetition,
+                    containers,
+                    concurrency,
+                    container_instance,
+                    f"{label}_p{percentile}",
+                    value / 1000 if value is not None else None,
+                    "us",
+                )
+
+
+def parse_redis_csv(path, text, context, rows):
+    machine, backend, repetition, containers, concurrency, container_instance = context
+    for record in csv.DictReader(text.splitlines()):
+        operation = record["test"].upper()
+        for field, metric, unit in (
+            ("rps", "requisicoes_por_segundo", "requisicoes/s"),
+            ("avg_latency_ms", "latencia_media", "ms"),
+            ("min_latency_ms", "latencia_min", "ms"),
+            ("p50_latency_ms", "p50", "ms"),
+            ("p95_latency_ms", "p95", "ms"),
+            ("p99_latency_ms", "p99", "ms"),
+            ("max_latency_ms", "latencia_max", "ms"),
+        ):
+            value = record.get(field)
+            add_supplemental_metric(
+                rows,
+                machine,
+                backend,
+                "redis",
+                repetition,
+                containers,
+                concurrency,
+                container_instance,
+                f"{operation}_{metric}",
+                number_or_none(value) if value else None,
+                unit,
+            )
+
+
+def parse_redis_memory_log(text, context, rows):
+    machine, backend, repetition, containers, concurrency, instance = context
+    counts = {
+        "number_of_cached_scripts",
+        "number_of_functions",
+        "number_of_libraries",
+        "active_defrag_running",
+        "lazyfree_pending_objects",
+        "lazyfreed_objects",
+    }
+    for line in text.splitlines():
+        if ":" not in line:
+            continue
+        metric, raw_value = line.split(":", 1)
+        if metric.endswith("_human") or not re.fullmatch(NUMBER, raw_value.strip()):
+            continue
+        if metric.endswith("_perc"):
+            unit = "%"
+        elif metric.endswith("_ratio"):
+            unit = "ratio"
+        elif metric in counts:
+            unit = "count"
+        else:
+            unit = "bytes"
+        add_supplemental_metric(
+            rows,
+            machine,
+            backend,
+            "redis",
+            repetition,
+            containers,
+            concurrency,
+            instance,
+            f"redis_info_{metric}",
+            float(raw_value),
+            unit,
+            phase="pos_benchmark",
+        )
+
+
+SUPPLEMENTAL_PATTERNS = {
+    "cpu": re.compile(
+        r"cpu_rep_(\d+)_cont_(\d+)_threads_(\d+)_ct(\d+)\.txt$"
+    ),
+    "memoria": re.compile(
+        r"memoria_rep_(\d+)_cont_(\d+)_threads_(\d+)_ct(\d+)\.txt$"
+    ),
+    "io": re.compile(
+        r"io_rep_(\d+)_cont_(\d+)_jobs_(\d+)_ct(\d+)\.json$"
+    ),
+    "redis": re.compile(
+        r"redis_rep_(\d+)_cont_(\d+)_clientes_(\d+)_ct(\d+)\.csv$"
+    ),
+}
+SUPPLEMENTAL_REDIS_MEMORY_PATTERN = re.compile(
+    r"redis_rep_(\d+)_cont_(\d+)_clientes_(\d+)_srv(\d+)_memoria\.txt$"
+)
+
+
+def collect_supplemental_rows():
+    rows = []
+    for machine, backend, directory_prefix in SUPPLEMENTAL_SCENARIOS:
+        platform_dir = "Docker VMM" if backend == "Docker VMM" else "WSL2"
+        results_dir = (
+            ROOT / "resultados_preliminares" / machine / platform_dir
+        )
+        for workload, pattern in SUPPLEMENTAL_PATTERNS.items():
+            folder = results_dir / f"{directory_prefix}_{workload}"
+            summary_path = folder / "resumo_execucoes.csv"
+            if not summary_path.is_file():
+                raise FileNotFoundError(
+                    f"Arquivo de resumo não encontrado: {summary_path}"
+                )
+
+            with summary_path.open(
+                encoding="utf-8-sig", newline=""
+            ) as summary_file:
+                summaries = list(csv.DictReader(summary_file))
+            if len(summaries) != len(EXPECTED_SUPPLEMENTAL_EXECUTIONS):
+                raise ValueError(
+                    f"Esperadas {len(EXPECTED_SUPPLEMENTAL_EXECUTIONS)} "
+                    f"execuções em {summary_path}; "
+                    f"encontradas {len(summaries)}"
+                )
+
+            summaries_by_key = {}
+            for summary in summaries:
+                key = (
+                    int(summary["Repeticao"]),
+                    int(summary["Containers"]),
+                    int(summary["Concorrencia"]),
+                )
+                if key in summaries_by_key:
+                    raise ValueError(
+                        f"Execução duplicada em {summary_path}: {key}"
+                    )
+                summaries_by_key[key] = summary
+            if set(summaries_by_key) != EXPECTED_SUPPLEMENTAL_EXECUTIONS:
+                missing = sorted(
+                    EXPECTED_SUPPLEMENTAL_EXECUTIONS - set(summaries_by_key)
+                )
+                unexpected = sorted(
+                    set(summaries_by_key) - EXPECTED_SUPPLEMENTAL_EXECUTIONS
+                )
+                raise ValueError(
+                    f"Configurações inesperadas em {summary_path}: "
+                    f"faltando {missing}; extras {unexpected}"
+                )
+
+            output_files = {}
+            host_files = {}
+            redis_memory_files = {}
+            for path in folder.iterdir():
+                match = pattern.fullmatch(path.name)
+                if match:
+                    repetition, containers, concurrency, instance = map(
+                        int, match.groups()
+                    )
+                    key = (repetition, containers, concurrency)
+                    output_files.setdefault(key, {})[instance] = path
+                elif workload == "redis" and path.name.endswith(
+                    "_memoria.txt"
+                ):
+                    match = SUPPLEMENTAL_REDIS_MEMORY_PATTERN.fullmatch(
+                        path.name
+                    )
+                    if match:
+                        repetition, containers, concurrency, server = map(
+                            int, match.groups()
+                        )
+                        key = (repetition, containers, concurrency)
+                        redis_memory_files.setdefault(key, {})[server] = path
+                elif path.name.endswith("_host.csv"):
+                    base_name = path.name[: -len("_host.csv")]
+                    match = re.search(
+                        r"_rep_(\d+)_cont_(\d+)_.*?(\d+)$", base_name
+                    )
+                    if match:
+                        repetition, containers, concurrency = map(
+                            int, match.groups()
+                        )
+                        host_files[(repetition, containers, concurrency)] = path
+
+            if set(output_files) != set(summaries_by_key):
+                raise ValueError(
+                    f"Configurações de logs não correspondem ao resumo em {folder}"
+                )
+            if set(host_files) != set(summaries_by_key):
+                raise ValueError(
+                    f"Telemetria do host incompleta em {folder}: "
+                    f"esperadas {len(summaries_by_key)}, "
+                    f"encontradas {len(host_files)}"
+                )
+            if workload == "redis" and set(redis_memory_files) != set(
+                summaries_by_key
+            ):
+                raise ValueError(
+                    f"Logs de memória Redis incompletos em {folder}"
+                )
+
+            for key, summary in sorted(summaries_by_key.items()):
+                repetition, containers, concurrency = key
+                instances = output_files[key]
+                if set(instances) != set(range(1, containers + 1)):
+                    raise ValueError(
+                        f"Logs por container incompletos em {folder} para {key}"
+                    )
+                if workload == "redis" and set(
+                    redis_memory_files[key]
+                ) != set(range(1, containers + 1)):
+                    raise ValueError(
+                        f"Logs de memória Redis incompletos em {folder} "
+                        f"para {key}"
+                    )
+
+                for instance, path in sorted(instances.items()):
+                    context = (
+                        machine,
+                        backend,
+                        repetition,
+                        containers,
+                        concurrency,
+                        instance,
+                    )
+                    if workload in ("cpu", "memoria"):
+                        parsed_rows = []
+                        parser = parse_cpu if workload == "cpu" else parse_memory
+                        parser(
+                            path,
+                            read_log(path),
+                            (backend, directory_prefix, "4"),
+                            machine,
+                            parsed_rows,
+                        )
+                        for parsed in parsed_rows:
+                            add_supplemental_metric(
+                                rows,
+                                machine,
+                                backend,
+                                workload,
+                                repetition,
+                                containers,
+                                concurrency,
+                                instance,
+                                parsed["operacao_ou_metrica"],
+                                parsed["valor"],
+                                parsed["unidade"],
+                            )
+                    elif workload == "io":
+                        parse_fio_json(
+                            path,
+                            path.read_text(encoding="utf-8"),
+                            context,
+                            rows,
+                        )
+                    else:
+                        parse_redis_csv(path, read_log(path), context, rows)
+                        memory_path = redis_memory_files[key].get(instance)
+                        if memory_path is None:
+                            raise ValueError(
+                                f"Log de memória Redis ausente em {folder} "
+                                f"para execução {key}, servidor {instance}"
+                            )
+                        parse_redis_memory_log(
+                            read_log(memory_path), context, rows
+                        )
+
+                summary_timestamp = datetime.strptime(
+                    summary["Timestamp"], "%Y-%m-%d %H:%M:%S"
+                )
+                for metric, value in (
+                    ("tempo_inicio_container_s", float(summary["InicioSeg"])),
+                    ("duracao_total_s", float(summary["TotalSeg"])),
+                ):
+                    add_supplemental_metric(
+                        rows,
+                        machine,
+                        backend,
+                        workload,
+                        repetition,
+                        containers,
+                        concurrency,
+                        "",
+                        metric,
+                        value,
+                        "s",
+                        timestamp=summary_timestamp.isoformat(sep=" "),
+                        phase="resumo",
+                    )
+
+                host_path = host_files[key]
+                with host_path.open(
+                    encoding="utf-8-sig", newline=""
+                ) as host_file:
+                    samples = list(csv.DictReader(host_file))
+                if not samples:
+                    if workload == "memoria":
+                        continue
+                    raise ValueError(
+                        f"Nenhuma amostra de telemetria em {host_path}"
+                    )
+                sample_times = [
+                    datetime.strptime(
+                        sample["Timestamp"], "%Y-%m-%d %H:%M:%S.%f"
+                    )
+                    for sample in samples
+                ]
+                execution_start = max(
+                    min(sample_times) + timedelta(seconds=3),
+                    summary_timestamp
+                    - timedelta(seconds=float(summary["TotalSeg"])),
+                )
+                execution_end = min(
+                    max(sample_times) - timedelta(seconds=2),
+                    summary_timestamp,
+                )
+                for sample, sample_time in zip(samples, sample_times):
+                    if sample_time < execution_start:
+                        phase = "antes"
+                    elif sample_time <= execution_end:
+                        phase = "execucao"
+                    else:
+                        phase = "depois"
+                    for field, unit in (
+                        ("HostCpuPct", "%"),
+                        ("HostMemUsadaMB", "MB"),
+                        ("HostMemUsadaPct", "%"),
+                        ("BackendMemMB", "MB"),
+                        ("BackendCpuSeg", "s acumulados"),
+                    ):
+                        add_supplemental_metric(
+                            rows,
+                            machine,
+                            backend,
+                            workload,
+                            repetition,
+                            containers,
+                            concurrency,
+                            "",
+                            field,
+                            number_or_none(sample[field]),
+                            unit,
+                            timestamp=sample_time.isoformat(sep=" "),
+                            phase=phase,
+                        )
+    return rows
+
+
 PARSERS = {
     "cpu": parse_cpu,
     "memoria": parse_memory,
@@ -471,7 +934,7 @@ def collect_rows(machine):
                     f"{directory_prefix}_*gb_{workload}"
                 ):
                     match = folder_pattern.fullmatch(folder.name)
-                    if folder.is_dir() and match:
+                    if folder.is_dir() and match and match.group(1) == "4":
                         folders.append((folder, match.group(1)))
                 folders.sort(key=lambda item: (item[1] != "4", int(item[1])))
                 if not folders:
@@ -535,8 +998,33 @@ def main():
         nargs="?",
         default="PC_16gb",
     )
-    machine = parser.parse_args().maquina
+    parser.add_argument(
+        "--suplementar",
+        "--multicontainer",
+        dest="multicontainer",
+        action="store_true",
+        help="Gera o CSV atual de 4 GB para os dois PCs, backends e números de containers.",
+    )
+    args = parser.parse_args()
+    machine = args.maquina
     results_dir = ROOT / "resultados_preliminares" / machine
+    if args.multicontainer:
+        supplemental_rows = collect_supplemental_rows()
+        supplemental_path = (
+            ROOT / "resultados_preliminares" / SUPPLEMENTAL_CSV_NAME
+        )
+        with supplemental_path.open(
+            "w", newline="", encoding="utf-8-sig"
+        ) as csv_file:
+            writer = csv.DictWriter(
+                csv_file, fieldnames=SUPPLEMENTAL_FIELDS
+            )
+            writer.writeheader()
+            writer.writerows(supplemental_rows)
+        print(f"Linhas geradas: {len(supplemental_rows)}")
+        print(f"CSV gerado: {supplemental_path}")
+        return
+
     output_path = results_dir / OUTPUT_NAMES[machine]
     rows, processed = collect_rows(machine)
     with output_path.open("w", newline="", encoding="utf-8-sig") as csv_file:

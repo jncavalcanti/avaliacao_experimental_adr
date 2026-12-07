@@ -1,8 +1,7 @@
 ﻿# Workload W2: Memory-bound (sysbench memory)
 # Fatores variados: quantidade de containers x threads por container.
-# Para o fator "quantidade de RAM" (2 GB x 4 GB) ter efeito, aumente -TamanhoBloco
-# (cada thread aloca um bloco): ex. -TamanhoBloco 256MiB com 8 threads x 4 containers
-# pressiona uma VM de 2 GB. Registre o valor usado no relatório.
+# Cada thread aloca o bloco configurado; o total transferido por execução é
+# controlado separadamente por -TamanhoTotal.
 param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')]

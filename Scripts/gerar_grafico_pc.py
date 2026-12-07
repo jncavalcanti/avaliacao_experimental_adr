@@ -10,54 +10,54 @@ ROOT = Path(__file__).resolve().parents[1]
 THREADS = (1, 2, 4, 8)
 REPETITIONS = tuple(range(1, 11))
 CSV_NAMES = {
-    "PC_8gb": "resultados_8gb_wsl2_2gb_4gb_vs_docker_vmm.csv",
+    "PC_8gb": "resultados_8gb_wsl2_vs_docker_vmm.csv",
     "PC_16gb": "resultados_16gb_wsl2_vs_docker_vmm.csv",
 }
+SUPPLEMENTAL_CSV_NAME = "resultados_4gb_multicontainer.csv"
+MULTICONTAINER_REPETITIONS = tuple(range(1, 6))
+MULTICONTAINER_SERIES = (
+    ("Docker VMM", 1, "Docker VMM — 1 container"),
+    ("Docker VMM", 4, "Docker VMM — 4 containers"),
+    ("WSL2", 1, "WSL2 — 1 container"),
+    ("WSL2", 4, "WSL2 — 4 containers"),
+)
 PLATFORM_CONFIGS = {
     "PC_8gb": {
-        "Docker VMM 2GB": ("Docker VMM", "2"),
-        "Docker VMM 4GB": ("Docker VMM", "4"),
-        "WSL2 2GB": ("WSL2", "2"),
-        "WSL2 4GB": ("WSL2", "4"),
+        "Docker VMM": ("Docker VMM", "4"),
+        "WSL2": ("WSL2", "4"),
     },
     "PC_16gb": {
-        "Docker VMM 2GB": ("Docker VMM", "2"),
-        "Docker VMM 4GB": ("Docker VMM", "4"),
-        "WSL2 2GB": ("WSL2", "2"),
-        "WSL2 4GB": ("WSL2", "4"),
+        "Docker VMM": ("Docker VMM", "4"),
+        "WSL2": ("WSL2", "4"),
     },
 }
 COLORS = {
     "Docker VMM": "#2563a6",
-    "Docker VMM 2GB": "#2563a6",
-    "Docker VMM 4GB": "#1d4e89",
     "WSL2": "#e87524",
-    "WSL2 2GB": "#e87524",
-    "WSL2 4GB": "#218c55",
     "Docker VMM SET": "#2563a6",
     "Docker VMM GET": "#57a0d3",
-    "Docker VMM 2GB SET": "#2563a6",
-    "Docker VMM 2GB GET": "#57a0d3",
-    "Docker VMM 4GB SET": "#1d4e89",
-    "Docker VMM 4GB GET": "#78a6d8",
     "WSL2 SET": "#e87524",
     "WSL2 GET": "#e7ae37",
-    "WSL2 2GB SET": "#e87524",
-    "WSL2 2GB GET": "#e7ae37",
-    "WSL2 4GB SET": "#218c55",
-    "WSL2 4GB GET": "#67bd88",
 }
 REDIS_COLORS = {
-    "Docker VMM 2GB": "#5b9bd5",
-    "Docker VMM 4GB": "#2563a6",
-    "WSL2 2GB": "#e87524",
-    "WSL2 4GB": "#218c55",
+    "Docker VMM": "#2563a6",
+    "WSL2": "#e87524",
 }
 REDIS_MARKER_SHAPES = {
-    "Docker VMM 2GB": "diamond",
-    "Docker VMM 4GB": "circle",
-    "WSL2 2GB": "square",
-    "WSL2 4GB": "triangle",
+    "Docker VMM": "circle",
+    "WSL2": "diamond",
+}
+MULTICONTAINER_COLORS = {
+    "Docker VMM — 1 container": "#2563a6",
+    "Docker VMM — 4 containers": "#70a5d5",
+    "WSL2 — 1 container": "#e87524",
+    "WSL2 — 4 containers": "#edb073",
+}
+MULTICONTAINER_MARKER_SHAPES = {
+    "Docker VMM — 1 container": "circle",
+    "Docker VMM — 4 containers": "square",
+    "WSL2 — 1 container": "diamond",
+    "WSL2 — 4 containers": "triangle",
 }
 
 
@@ -92,23 +92,170 @@ def load_csv_rows(csv_path, pc):
     return rows
 
 
+def load_multicontainer_data(csv_path, pc):
+    with csv_path.open(encoding="utf-8-sig", newline="") as csv_file:
+        reader = csv.DictReader(csv_file)
+        required_fields = {
+            "maquina",
+            "backend",
+            "memoria_gb",
+            "workload",
+            "repeticao",
+            "containers",
+            "concorrencia",
+            "instancia_container",
+            "operacao_ou_metrica",
+            "valor",
+            "fase",
+        }
+        missing_fields = required_fields - set(reader.fieldnames or ())
+        if missing_fields:
+            raise ValueError(
+                f"Colunas ausentes em {csv_path}: {', '.join(sorted(missing_fields))}"
+            )
+        rows = [
+            row
+            for row in reader
+            if row["maquina"] == pc and row["memoria_gb"] == "4"
+        ]
+
+    performance = {}
+    host_samples = {}
+    for row in rows:
+        if not row["valor"]:
+            continue
+        series = next(
+            (
+                label
+                for backend, containers, label in MULTICONTAINER_SERIES
+                if row["backend"] == backend
+                and int(row["containers"]) == containers
+            ),
+            None,
+        )
+        if series is None:
+            raise ValueError(
+                f"Série de backend/containers inesperada no CSV: "
+                f"{row['backend']}/{row['containers']}"
+            )
+        workload = row["workload"]
+        setting = int(row["concorrencia"])
+        repetition = int(row["repeticao"])
+        metric = row["operacao_ou_metrica"]
+        value = float(row["valor"])
+        if row["instancia_container"]:
+            if workload in ("cpu", "memoria") and metric in (
+                "throughput_eventos_s",
+                "escrita_throughput",
+            ):
+                kind = "memory" if workload == "memoria" else workload
+                key = (kind, series, setting, repetition, metric)
+                performance[key] = performance.get(key, 0) + value
+            elif workload == "io" and metric in (
+                "leitura_largura_banda",
+                "escrita_largura_banda",
+            ):
+                key = (workload, series, setting, repetition, "io_total")
+                performance[key] = performance.get(key, 0) + value
+            elif workload == "redis" and metric in (
+                "SET_requisicoes_por_segundo",
+                "GET_requisicoes_por_segundo",
+            ):
+                key = (workload, series, setting, repetition, metric)
+                performance[key] = performance.get(key, 0) + value
+        elif row["fase"] == "execucao" and metric in (
+            "HostCpuPct",
+            "HostMemUsadaMB",
+            "BackendMemMB",
+        ):
+            key = (workload, series, setting, repetition, metric)
+            host_samples.setdefault(key, []).append(value)
+
+    throughput = {"cpu": {}, "memory": {}, "io": {}, "redis": {}}
+    for _, _, platform in MULTICONTAINER_SERIES:
+        throughput["cpu"][platform] = {}
+        throughput["memory"][platform] = {}
+        throughput["io"][platform] = {}
+        throughput["redis"][platform] = {}
+        for setting in THREADS:
+            for kind, metric in (
+                ("cpu", "throughput_eventos_s"),
+                ("memory", "escrita_throughput"),
+                ("io", "io_total"),
+            ):
+                values = [
+                    performance.get(
+                        (kind, platform, setting, repetition, metric)
+                    )
+                    for repetition in MULTICONTAINER_REPETITIONS
+                ]
+                if any(value is None for value in values):
+                    raise ValueError(
+                        f"Dados incompletos em {csv_path}: {kind}, "
+                        f"{platform}, configuração {setting}"
+                    )
+                throughput[kind][platform][setting] = values
+            for operation in ("SET", "GET"):
+                metric = f"{operation}_requisicoes_por_segundo"
+                values = [
+                    performance.get(
+                        ("redis", platform, setting, repetition, metric)
+                    )
+                    for repetition in MULTICONTAINER_REPETITIONS
+                ]
+                if any(value is None for value in values):
+                    raise ValueError(
+                        f"Dados incompletos em {csv_path}: Redis {operation}, "
+                        f"{platform}, configuração {setting}"
+                    )
+                throughput["redis"][platform][(setting, operation)] = values
+
+    telemetry = {
+        "host_cpu": {},
+        "host_memory": {},
+        "backend_memory": {},
+    }
+    for kind, metric, reducer in (
+        ("host_cpu", "HostCpuPct", statistics.mean),
+        ("host_memory", "HostMemUsadaMB", max),
+        ("backend_memory", "BackendMemMB", max),
+    ):
+        for _, _, platform in MULTICONTAINER_SERIES:
+            telemetry[kind][platform] = {}
+            for workload, label in (
+                ("cpu", "CPU"),
+                ("io", "I/O"),
+                ("redis", "Redis"),
+            ):
+                values = []
+                for repetition in MULTICONTAINER_REPETITIONS:
+                    samples = host_samples.get(
+                        (workload, platform, 8, repetition, metric), []
+                    )
+                    if not samples:
+                        raise ValueError(
+                            f"Telemetria incompleta em {csv_path}: {metric}, "
+                            f"{workload}, {platform}, repetição {repetition}"
+                        )
+                    values.append(reducer(samples))
+                telemetry[kind][platform][label] = values
+
+    if not rows:
+        raise ValueError(
+            f"Nenhum resultado de 4 GB encontrado para {pc} em {csv_path}"
+        )
+    return throughput, telemetry
+
+
 def available_platforms(rows, pc):
     configs = PLATFORM_CONFIGS[pc]
-    if pc != "PC_16gb":
-        return tuple(configs)
-
     available = {(row["backend"], row["memoria_gb"]) for row in rows}
     platforms = tuple(
         platform
         for platform, config in configs.items()
         if config in available
     )
-    required = (
-        "Docker VMM 2GB",
-        "Docker VMM 4GB",
-        "WSL2 2GB",
-        "WSL2 4GB",
-    )
+    required = tuple(configs)
     missing = [platform for platform in required if platform not in platforms]
     if missing:
         raise ValueError(
@@ -239,11 +386,13 @@ def marker(x, y, color, shape, size=5):
 def marker_shape(platform):
     return {
         "Docker VMM": "circle",
-        "Docker VMM 2GB": "square",
-        "Docker VMM 4GB": "circle",
         "WSL2": "diamond",
-        "WSL2 2GB": "square",
-        "WSL2 4GB": "triangle",
+        "1 container": "circle",
+        "4 containers": "square",
+        "Docker VMM — 1 container": "circle",
+        "Docker VMM — 4 containers": "square",
+        "WSL2 — 1 container": "diamond",
+        "WSL2 — 4 containers": "triangle",
     }[platform]
 
 
@@ -589,6 +738,139 @@ def render(data, platforms, pc):
     return "\n".join(parts)
 
 
+def render_multicontainer(data, pc):
+    width, height = 1460, 1240
+    labels = [label for _, _, label in MULTICONTAINER_SERIES]
+    series = [(label, None) for label in labels]
+    colors = MULTICONTAINER_COLORS
+    shapes = MULTICONTAINER_MARKER_SHAPES
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="#f3f6fa"/>',
+        text(width / 2, 43, f"Benchmarks em 4 GB — {pc}", 26, weight="bold", color="#172b4d"),
+        text(width / 2, 70, "Docker VMM e WSL2; throughput agregado por container; média de 5 repetições ± desvio-padrão", 14, color="#526175"),
+    ]
+    panel_width, panel_height = 670, 335
+    panels = (
+        ("cpu", "CPU — sysbench", "eventos/s", "Threads", 35, 100),
+        ("memory", "Memória — sysbench", "MiB/s", "Threads", 755, 100),
+        ("io", "I/O — fio, leitura + escrita", "MiB/s", "Jobs por container", 35, 465),
+    )
+    for kind, title, ylabel, xlabel, x, y in panels:
+        parts.extend(
+            draw_lines(
+                data,
+                kind,
+                title,
+                ylabel,
+                THREADS,
+                xlabel,
+                x,
+                y,
+                panel_width,
+                panel_height,
+                series,
+                series_colors=colors,
+                series_shapes=shapes,
+                legend_labels=labels,
+                legend_columns=2,
+                legend_start_offset=15,
+                legend_column_width=230,
+            )
+        )
+
+    resource_x = ("CPU", "I/O", "Redis")
+    resource_panels = (
+        ("host_cpu", "Uso médio de CPU do host", "%", 30),
+        ("host_memory", "Pico de RAM usada no host", "MB", 510),
+        ("backend_memory", "Pico de memória do backend", "MB", 990),
+    )
+    for kind, title, ylabel, x in resource_panels:
+        parts.extend(
+            draw_lines(
+                data,
+                kind,
+                title,
+                ylabel,
+                resource_x,
+                "Workload (concorrência 8)",
+                x,
+                830,
+                440,
+                325,
+                series,
+                series_colors=colors,
+                series_shapes=shapes,
+                legend_labels=labels,
+                legend_columns=2,
+                legend_start_offset=10,
+                legend_column_width=215,
+            )
+        )
+    parts.extend(
+        [
+            text(
+                width / 2,
+                1180,
+                "Telemetria: médias/picos por execução, somente com concorrência 8; memória não exibida porque o teste terminou antes de uma amostra sob carga.",
+                11,
+                color="#64748b",
+            ),
+            text(
+                width / 2,
+                1200,
+                "I/O usa volume Docker; não comparar diretamente com medições de bind mount. Redis está no gráfico dedicado.",
+                11,
+                color="#64748b",
+            ),
+            "</svg>",
+        ]
+    )
+    return "\n".join(parts)
+
+
+def render_multicontainer_redis(data, pc):
+    width, height = 1460, 630
+    labels = [label for _, _, label in MULTICONTAINER_SERIES]
+    colors = MULTICONTAINER_COLORS
+    shapes = MULTICONTAINER_MARKER_SHAPES
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="#f3f6fa"/>',
+        text(width / 2, 43, f"Redis em 4 GB — {pc}", 26, weight="bold", color="#172b4d"),
+        text(width / 2, 70, "Requisições/s agregadas entre instâncias; média de 5 repetições ± desvio-padrão", 14, color="#526175"),
+    ]
+    for operation, x in (("SET", 35), ("GET", 755)):
+        parts.extend(
+            draw_lines(
+                data,
+                "redis",
+                f"Redis — {operation}",
+                "requisições/s",
+                THREADS,
+                "Clientes por container",
+                x,
+                100,
+                670,
+                455,
+                [(label, operation) for label in labels],
+                series_colors=colors,
+                series_shapes=shapes,
+                legend_labels=labels,
+                legend_columns=2,
+                legend_start_offset=15,
+                legend_column_width=230,
+            )
+        )
+    parts.extend(
+        [
+            text(width / 2, 600, "Cada container executa uma instância/cliente Redis independente; o total aumenta com o número de instâncias.", 12, color="#64748b"),
+            "</svg>",
+        ]
+    )
+    return "\n".join(parts)
+
+
 def print_summary(data, platforms):
     for kind in ("cpu", "memory"):
         print(f"\n{kind}:")
@@ -617,32 +899,36 @@ def print_summary(data, platforms):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Gera gráficos comparativos a partir do CSV de PC_8gb ou PC_16gb."
+        description="Gera gráficos dos logs atuais de 4 GB para os dois backends."
     )
     parser.add_argument("pc", choices=("PC_8gb", "PC_16gb"), nargs="?", default="PC_8gb")
     parser.add_argument(
         "--redis-only",
         action="store_true",
-        help="Gera somente o gráfico dedicado do Redis.",
+        help="Gera somente o gráfico detalhado de Redis.",
     )
     args = parser.parse_args()
     results = ROOT / "resultados_preliminares" / args.pc
-    output = results / f"grafico_redis_{args.pc.lower()}.svg"
-    csv_path = results / CSV_NAMES[args.pc]
-    csv_rows = load_csv_rows(csv_path, args.pc)
-    platforms = available_platforms(csv_rows, args.pc)
-    benchmark_data = collect_data(csv_rows, args.pc, platforms)
+    csv_path = ROOT / "resultados_preliminares" / SUPPLEMENTAL_CSV_NAME
+    throughput_data, telemetry_data = load_multicontainer_data(csv_path, args.pc)
+    benchmark_data = {**throughput_data, **telemetry_data}
+    redis_output = results / f"grafico_redis_4gb_multicontainer_{args.pc.lower()}.svg"
     if args.redis_only:
-        output.write_text(render_redis(benchmark_data, platforms, args.pc), encoding="utf-8")
-        print(f"Gráfico Redis salvo em: {output}")
-    else:
-        standard_output = results / f"grafico_{args.pc.lower()}.svg"
-        standard_output.write_text(
-            render(benchmark_data, platforms, args.pc),
+        redis_output.write_text(
+            render_multicontainer_redis(benchmark_data, args.pc),
             encoding="utf-8",
         )
-        output.write_text(render_redis(benchmark_data, platforms, args.pc), encoding="utf-8")
+        print(f"Gráfico Redis salvo em: {redis_output}")
+    else:
+        standard_output = results / f"grafico_4gb_multicontainer_{args.pc.lower()}.svg"
+        standard_output.write_text(
+            render_multicontainer(benchmark_data, args.pc),
+            encoding="utf-8",
+        )
+        redis_output.write_text(
+            render_multicontainer_redis(benchmark_data, args.pc),
+            encoding="utf-8",
+        )
         print(f"Gráfico salvo em: {standard_output}")
-        print(f"Gráfico Redis salvo em: {output}")
+        print(f"Gráfico Redis salvo em: {redis_output}")
     print(f"CSV utilizado: {csv_path}")
-    print_summary(benchmark_data, platforms)

@@ -6,9 +6,9 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')]
     [string]$Cenario,
-    [int[]]$Containers = @(1, 2, 4),
+    [int[]]$Containers = @(1, 4),
     [int[]]$Threads = @(1, 2, 4, 8),
-    [int]$Repeticoes = 10,
+    [int]$Repeticoes = 5,
     [int]$TempoSegundos = 30,          # duração da medição
     [int]$AquecimentoSegundos = 5,     # 0 desativa
     [int]$Eventos = 0,                 # >0: roda N eventos (--time=0) e mede o tempo de execução

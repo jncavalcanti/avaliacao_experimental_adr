@@ -7,9 +7,9 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')]
     [string]$Cenario,
-    [int[]]$Containers = @(1, 2, 4),
+    [int[]]$Containers = @(1, 4),
     [int[]]$Threads = @(1, 2, 4, 8),
-    [int]$Repeticoes = 10,
+    [int]$Repeticoes = 5,
     [string]$TamanhoBloco = "1024KiB",
     [string]$TamanhoTotal = "10240MiB",
     [switch]$SemAquecimento,

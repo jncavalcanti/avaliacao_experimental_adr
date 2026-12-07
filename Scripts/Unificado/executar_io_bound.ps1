@@ -9,9 +9,9 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')]
     [string]$Cenario,
-    [int[]]$Containers = @(1, 2, 4),
+    [int[]]$Containers = @(1, 4),
     [int[]]$Concorrencia = @(1, 2, 4, 8),
-    [int]$Repeticoes = 10,
+    [int]$Repeticoes = 5,
     [ValidateSet("volume", "bind")]
     [string]$Armazenamento = "volume",
     [string]$Tamanho = "256M",

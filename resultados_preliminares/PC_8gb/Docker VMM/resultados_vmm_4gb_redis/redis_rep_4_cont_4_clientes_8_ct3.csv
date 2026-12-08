@@ -1,0 +1,3 @@
+"test","rps","avg_latency_ms","min_latency_ms","p50_latency_ms","p95_latency_ms","p99_latency_ms","max_latency_ms"
+"SET","42066.30","0.156","0.016","0.143","0.287","0.479","14.471"
+"GET","42988.57","0.135","0.016","0.127","0.231","0.407","11.551"

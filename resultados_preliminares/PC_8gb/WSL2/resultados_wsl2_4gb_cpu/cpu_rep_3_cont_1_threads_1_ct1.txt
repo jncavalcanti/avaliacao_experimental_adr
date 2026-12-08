@@ -1,0 +1,61 @@
+sysbench 1.0.17 (using bundled LuaJIT 2.1.0-beta2)
+
+Running the test with following options:
+Number of threads: 1
+Initializing random number generator from current time
+
+
+Prime numbers limit: 20000
+
+Initializing worker threads...
+
+Threads started!
+
+Latency histogram (values are in milliseconds)
+       value  ------------- distribution ------------- count
+       1.227 |****                                     1458
+       1.250 |**************************************** 13509
+       1.272 |********************                     6712
+       1.295 |****                                     1447
+       1.319 |*                                        356
+       1.343 |                                         105
+       1.367 |                                         48
+       1.392 |                                         27
+       1.417 |                                         24
+       1.443 |                                         8
+       1.469 |                                         5
+       1.496 |                                         8
+       1.523 |                                         8
+       1.551 |                                         8
+       1.608 |                                         2
+       1.637 |                                         14
+       1.667 |                                         10
+       1.697 |                                         8
+       1.728 |                                         2
+       1.759 |                                         3
+       1.791 |                                         1
+       1.891 |                                         1
+       1.996 |                                         1
+       2.032 |                                         1
+       2.710 |                                         1
+       4.569 |                                         1
+       5.277 |                                         1
+ 
+CPU speed:
+    events per second:   792.23
+
+General statistics:
+    total time:                          30.0019s
+    total number of events:              23769
+
+Latency (ms):
+         min:                                    1.23
+         avg:                                    1.26
+         max:                                    5.24
+         95th percentile:                        1.30
+         sum:                                29977.55
+
+Threads fairness:
+    events (avg/stddev):           23769.0000/0.00
+    execution time (avg/stddev):   29.9776/0.00
+

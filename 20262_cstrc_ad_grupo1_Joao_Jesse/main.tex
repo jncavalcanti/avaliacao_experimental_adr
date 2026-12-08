@@ -22,34 +22,66 @@ João Pessoa -- PB -- Brasil\\
 \maketitle
 
 \begin{abstract}
-This paper compares Docker VMM and WSL 2 as Docker Desktop backends on two Windows computers, PC\_8gb and PC\_16gb, using CPU, memory, I/O (fio), and Redis workloads, with one or four containers, concurrency levels 1, 2, 4, and 8, and five repetitions. Both backends were limited to 4 vCPUs and 4 GB of RAM. Docker VMM delivered higher I/O throughput in all reported comparisons (2.0$\times$ to 13.2$\times$) and higher Redis throughput in most of them (up to 2.0$\times$ on PC\_8gb, but at most 1.16$\times$ on PC\_16gb), with lower Redis p99 latency in all 16 comparisons. CPU and single-container memory results were equal or within 20\% of each other. The magnitude of every difference depended on the computer. Throughput summed across containers does not represent constant work and, for the memory workload, the four containers barely overlap in time. The results are descriptive; no hypothesis tests were performed.
+This paper compares Docker VMM and WSL 2 as Docker Desktop backends on two Windows computers, PC\_8gb and PC\_16gb, using CPU, memory, I/O (fio), and Redis workloads, with one or four containers, concurrency levels 1, 2, 4, and 8, and five repetitions. Both backends were limited to 4 vCPUs and 4 GB of RAM. Docker VMM delivered higher I/O throughput in all reported comparisons (2.0$\times$ to 13.2$\times$) and higher Redis throughput in most of them (up to 2.0$\times$ on PC\_8gb, but at most 1.16$\times$ on PC\_16gb), with lower Redis p99 latency in all 16 comparisons. Containers started 15\% to 32\% faster on Docker VMM. CPU and single-container memory results were equal or within 20\% of each other. The magnitude of every difference depended on the computer. Throughput summed across containers does not represent constant work and, for the memory workload, the four containers barely overlap in time. The results are descriptive; no hypothesis tests were performed.
 \end{abstract}
 
 \begin{resumo}
-Este artigo compara Docker VMM e WSL 2 como backends do Docker Desktop em dois computadores Windows, PC\_8gb e PC\_16gb, com workloads de CPU, memória, I/O (fio) e Redis, com um ou quatro containers, concorrência 1, 2, 4 e 8 e cinco repetições. Os dois backends foram limitados a 4 vCPUs e 4 GB de RAM. O Docker VMM obteve maior throughput de I/O em todas as comparações apresentadas (de 2,0$\times$ a 13,2$\times$) e maior throughput de Redis na maioria delas (até 2,0$\times$ no PC\_8gb, mas no máximo 1,16$\times$ no PC\_16gb), com menor latência p99 do Redis nas 16 comparações. Em CPU e em memória com um container, os resultados foram iguais ou diferiram em até 20\%. A magnitude de cada diferença dependeu do computador. O throughput somado entre containers não representa trabalho constante e, no workload de memória, os quatro containers quase não se sobrepõem no tempo. Os resultados são descritivos; não foram realizados testes de hipótese.
+Este artigo compara Docker VMM e WSL 2 como backends do Docker Desktop em dois computadores Windows, PC\_8gb e PC\_16gb, com workloads de CPU, memória, I/O (fio) e Redis, com um ou quatro containers, concorrência 1, 2, 4 e 8 e cinco repetições. Os dois backends foram limitados a 4 vCPUs e 4 GB de RAM. O Docker VMM obteve maior throughput de I/O em todas as comparações apresentadas (de 2,0$\times$ a 13,2$\times$) e maior throughput de Redis na maioria delas (até 2,0$\times$ no PC\_8gb, mas no máximo 1,16$\times$ no PC\_16gb), com menor latência p99 do Redis nas 16 comparações. Os containers iniciaram de 15\% a 32\% mais rápido no Docker VMM. Em CPU e em memória com um container, os resultados foram iguais ou diferiram em até 20\%. A magnitude de cada diferença dependeu do computador. O throughput somado entre containers não representa trabalho constante e, no workload de memória, os quatro containers quase não se sobrepõem no tempo. Os resultados são descritivos; não foram realizados testes de hipótese.
 \end{resumo}
 
 \section{Introdução}
 
 O Windows permite executar workloads Linux por diferentes caminhos de virtualização. O WSL 2 utiliza um kernel Linux em uma máquina virtual gerenciada, enquanto o Docker Desktop oferece backends distintos para executar containers Linux \cite{microsoft-wsl,docker-vmm}. Embora ambos possam executar as mesmas imagens, diferenças no backend, no armazenamento e na configuração de recursos podem acompanhar variações de desempenho.
 
-Este estudo compara Docker VMM e WSL 2 como backends do Docker Desktop em dois computadores, com workloads sintéticos de CPU, memória e I/O e um benchmark Redis local. As questões de pesquisa são:
+Este estudo compara Docker VMM e WSL 2 como backends do Docker Desktop em dois computadores Windows, com workloads sintéticos de CPU, memória e I/O e um benchmark Redis local. O objetivo é caracterizar experimentalmente o desempenho e o uso de recursos do Docker VMM, identificando em quais tipos de carga e condições as diferenças em relação ao WSL 2 aparecem e com que magnitude, sem atribuir causalidade às diferenças observadas. As questões de pesquisa e os desvios em relação ao planejamento inicial estão na Seção~\ref{sec:rq}.
+
+\section{Questões de Pesquisa}
+\label{sec:rq}
+
+O trabalho é orientado pelas questões abaixo, escolhidas entre as sugeridas no enunciado da disciplina (a numeração do enunciado aparece entre parênteses).
 
 \begin{itemize}
-\item \textbf{RQ1.} Qual é a diferença de desempenho entre Docker VMM e WSL 2 em cada tipo de workload?
-\item \textbf{RQ2.} Como os dois backends se comportam quanto à utilização de CPU e de memória do sistema hospedeiro?
-\item \textbf{RQ3.} Como o throughput agregado varia com a quantidade de containers (1 ou 4) e com o nível de concorrência (1, 2, 4 e 8) em cada backend?
+\item \textbf{RQ1} (RQ2 do enunciado, parcial). Qual é a diferença de desempenho entre Docker VMM e WSL 2 em cargas CPU-bound, memory-bound, I/O-bound e em uma carga cloud-native (Redis)? A carga network-bound não foi avaliada.
+\item \textbf{RQ2} (RQ3 do enunciado). Como os dois backends influenciam o consumo de CPU e de memória do sistema hospedeiro?
+\item \textbf{RQ3} (RQ4 do enunciado). Como o comportamento do sistema se modifica com o aumento da quantidade de containers (1 e 4) e do nível de concorrência (1, 2, 4 e 8)?
+\item \textbf{RQ4} (RQ1 do enunciado, parcial). Qual é a diferença no tempo de início dos containers? Mede-se apenas o comando \texttt{docker start} de containers já criados; a inicialização da máquina virtual e do Docker Engine não foi medida.
 \end{itemize}
+
+As questões RQ5 (relação entre microbenchmarks e aplicações) e RQ6 (recuperação de memória) não foram investigadas de forma sistemática. A RQ6 exigiria uma série temporal longa após a carga, enquanto o monitor deste estudo registra apenas alguns segundos depois do término de cada execução.
 
 Em relação ao planejamento inicial, o escopo foi reduzido por restrição de tempo: não foram avaliados o Hyper-V, o nível de 2 GB de memória nem o desempenho de rede; foram usados 1 e 4 containers (e não 1, 2 e 4) e cinco repetições (e não dez). A análise descreve como o throughput varia por workload, backend, computador, concorrência e número de containers, sem atribuir causalidade às diferenças observadas. Quatro containers executam quatro instâncias independentes e ampliam a quantidade total de trabalho; a variação do número de containers não é, portanto, uma comparação de trabalho constante.
 
 \section{Trabalhos relacionados e ferramentas}
 
-Comparações de desempenho entre containers e máquinas virtuais convencionais já foram feitas, por exemplo, por Felter et al.~\cite{felter2015}, que observaram sobrecusto pequeno em CPU e memória e maior impacto em cargas intensivas de I/O e de rede. Este trabalho difere por comparar dois backends do Docker Desktop em Windows, ambos executando os containers em uma máquina virtual Linux.
+Avaliações de desempenho de tecnologias de containers e de virtualização já foram feitas em diferentes contextos: Kozhirbayev e Sinnott~\cite{kozhirbayev2017} compararam tecnologias de containers para a nuvem, Lee et al.~\cite{lee2026} analisaram microVMs e containers em edge computing, com foco em E/S de arquivos e de rede, e Felter et al.~\cite{felter2015} compararam máquinas virtuais e containers Linux, observando sobrecusto pequeno em CPU e memória e maior impacto em cargas intensivas de I/O e de rede. A especialização da camada de virtualização para cargas específicas também aparece em outros sistemas, como o Firecracker, que usa microVMs para cargas serverless~\cite{firecracker2026}. Este trabalho difere por comparar dois backends do Docker Desktop em Windows, ambos executando os containers em uma máquina virtual Linux. O Docker VMM é uma implementação de gerenciador de máquina virtual desenvolvida pela própria Docker, apresentada como alternativa ao WSL 2 que mantém uma fronteira real de máquina virtual entre o hospedeiro e o ambiente dos containers~\cite{sparks2026,docker-vmm}.
 
 WSL 2 e Docker VMM são alternativas de execução para workloads Linux em Windows, mas não são nomes intercambiáveis para o mesmo backend \cite{microsoft-wsl,docker-vmm}. Os testes usam \texttt{sysbench} para CPU e memória, \texttt{fio} para I/O e \texttt{redis-benchmark} para medir operações Redis. Essas ferramentas geram workloads sintéticos parametrizados; seus resultados caracterizam as configurações testadas, não aplicações completas \cite{sysbench,fio,redis-benchmark}.
 
 \section{Metodologia}
+
+\subsection{Planejamento experimental}
+
+A Tabela~\ref{tab:plano} resume o planejamento. Cada combinação de fatores foi repetida cinco vezes, o que resulta em 128 configurações e 640 execuções.
+
+\begin{table}[htbp]
+\centering
+\caption{Planejamento experimental}
+\label{tab:plano}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{3.0cm}p{9.5cm}}
+\hline
+Elemento & Definição\\
+\hline
+Fatores e níveis & Backend (Docker VMM, WSL 2); computador (PC\_8gb, PC\_16gb); quantidade de containers (1, 4); nível de concorrência (1, 2, 4, 8 threads, jobs ou clientes, conforme o workload); tipo de workload (CPU, memória, I/O, Redis).\\
+Variáveis de resposta & Throughput (eventos/s, MiB/s, requisições/s); latência (média, p50, p95 e p99, conforme a ferramenta); tempo de início dos containers (s); CPU média do hospedeiro (\%); memória usada do hospedeiro (MB). A memória e a CPU dos processos do backend também foram coletadas, mas não foram analisadas.\\
+Variáveis controladas & 4 vCPUs e 4 GB de RAM nos dois backends; versões do Windows, do Docker Desktop e do Engine; imagens Docker fixadas por digest; parâmetros dos benchmarks; aquecimento antes de cada medição; limpeza de containers e volumes entre execuções.\\
+Variáveis não controladas & Ordem das execuções (o WSL 2 sempre antes do Docker VMM), temperatura, plano de energia, processos em segundo plano e diferenças de hardware entre os computadores.\\
+Repetições & 5 por configuração (160 execuções por computador e backend, 640 no total).\\
+Coleta e análise & Scripts PowerShell por workload, com containers criados antes e iniciados por um único comando; monitor do hospedeiro a 1 Hz; consolidação em CSV; tabelas e números gerados por script Python.\\
+\hline
+\end{tabular}}
+\end{table}
 
 \subsection{Ambientes e configurações}
 
@@ -121,6 +153,19 @@ O CSV consolidado (\texttt{resultados\_4gb\_multicontainer.csv}) tem 93.865 linh
 
 As tabelas mostram médias de cinco repetições. A comparação entre backends usa a razão Docker VMM/WSL 2 das médias. O símbolo $^{\ast}$ indica diferença maior que 5\% e faixas de média $\pm$ um desvio-padrão sem sobreposição; é uma indicação descritiva, não um teste de hipótese. Não foram calculados intervalos de confiança nem testes de hipótese. As tabelas e os números do texto são gerados pelo script \texttt{analise\_resultados.py} a partir do CSV.
 
+\subsection{Métricas derivadas}
+
+Além das métricas medidas diretamente, a análise usa as seguintes grandezas, todas calculadas sobre as médias de cinco repetições:
+
+\begin{itemize}
+\item \textbf{Razão Docker VMM/WSL 2} ($R$): média do Docker VMM dividida pela média do WSL 2, para o mesmo computador, número de containers e nível de concorrência. Para throughput, $R>1$ indica maior valor no Docker VMM; para latência, $R<1$ indica menor latência no Docker VMM.
+\item \textbf{Fator de escala} ($E$): throughput agregado com 4 containers dividido pelo throughput com 1 container, para o mesmo backend, computador e concorrência. Como 4 containers executam quatro instâncias independentes, $E=4$ corresponde a crescimento linear do throughput agregado e $E=1$ a nenhum ganho, o que indica saturação. Para o workload de memória, $E$ não é interpretável (Seção~\ref{sec:razoes}).
+\item \textbf{Coeficiente de variação} (CV): desvio-padrão amostral dividido pela média das cinco repetições, em porcentagem.
+\item \textbf{CPU média do hospedeiro}: média das amostras de 1 s tomadas durante a execução.
+\item \textbf{Aumento da memória do hospedeiro}: pico da memória usada durante a execução menos a média das amostras anteriores à carga.
+\item \textbf{Percentis de latência}: média, entre as repetições, do percentil informado pela ferramenta em cada execução; não são percentis do conjunto de todas as requisições.
+\end{itemize}
+
 \section{Resultados}
 
 \subsection{Throughput em concorrência 8}
@@ -188,7 +233,29 @@ Redis GET & 1,99$^{\ast}$ & 1,93$^{\ast}$ & 1,10$^{\ast}$ & 1,11$^{\ast}$\\
 
 \subsection{Latência}
 
-A Tabela~\ref{tab:latencia} mostra a latência p99 em concorrência 8. No Redis, a latência p99 de SET e de GET foi menor no Docker VMM nas 16 comparações (concorrências 1 e 8, SET e GET, dois computadores, 1 ou 4 containers), com razões de 0,55 a 0,94. No fio, a latência de leitura p99 foi menor no Docker VMM em três das quatro comparações; a exceção é o PC\_8gb com 1 container (3.490 contra 3.100 $\mu$s). A latência mediana de leitura (p50) com 8 jobs e 1 container foi de 123 $\mu$s (Docker VMM) contra 1.149 $\mu$s (WSL 2) no PC\_16gb, e de 336 contra 1.545 $\mu$s no PC\_8gb. Os percentis do fio são reportados em faixas discretas, o que explica desvios-padrão nulos.
+A Tabela~\ref{tab:percentis} mostra os percentis p50, p95 e p99 em concorrência 8 com 1 container, e a Tabela~\ref{tab:latencia} mostra o p99 também com 4 containers. Os valores são médias de cinco repetições dos percentis de cada execução, e não percentis do conjunto das repetições. No Redis do PC\_8gb, o Docker VMM teve latência menor em todos os percentis (por exemplo, p50 de SET de 0,057 contra 0,087 ms e p99 de 0,213 contra 0,341 ms). No PC\_16gb, o p50 e o p95 praticamente coincidem (em SET, 0,036 contra 0,033 ms no p50 e 0,061 contra 0,063 ms no p95), e a diferença está na cauda: p99 de 0,121 contra 0,141 ms em SET e de 0,114 contra 0,151 ms em GET. Nessa máquina, portanto, a vantagem do Docker VMM em latência está nos eventos raros, que uma média ocultaria. Nas 16 comparações do p99 do Redis (concorrências 1 e 8, SET e GET, dois computadores, 1 ou 4 containers), o Docker VMM foi menor em todas, com razões de 0,55 a 0,94.
+
+No \texttt{sysbench} de CPU, a latência p95 por evento foi menor no Docker VMM (5,02 contra 6,43 ms no PC\_8gb e 4,33 contra 5,28 ms no PC\_16gb). No fio, a mediana de leitura foi de 335 contra 1.545 $\mu$s no PC\_8gb e de 123 contra 1.149 $\mu$s no PC\_16gb. No PC\_8gb, porém, o p95 e o p99 do Docker VMM foram maiores que os do WSL 2 (3.339 e 3.490 contra 2.336 e 3.100 $\mu$s), isto é, mediana melhor e cauda pior, enquanto no PC\_16gb o p99 foi menor (692 contra 5.420 $\mu$s). Os percentis do fio são reportados em faixas discretas, o que explica desvios-padrão nulos.
+
+\begin{table}[htbp]
+\centering
+\caption{Percentis de latência em concorrência 8 com 1 container (média de cinco repetições)}
+\label{tab:percentis}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\hline
+ & \multicolumn{3}{c}{Redis SET (ms)} & \multicolumn{3}{c}{Redis GET (ms)} & \multicolumn{3}{c}{fio leitura ($\mu$s)} & CPU (ms)\\
+Computador/backend & p50 & p95 & p99 & p50 & p95 & p99 & p50 & p95 & p99 & p95\\
+\hline
+PC\_8gb -- Docker VMM & 0,057 & 0,138 & 0,213 & 0,053 & 0,133 & 0,185 & 335 & 3.339 & 3.490 & 5,02\\
+PC\_8gb -- WSL 2 & 0,087 & 0,234 & 0,341 & 0,087 & 0,236 & 0,337 & 1.545 & 2.336 & 3.100 & 6,43\\
+PC\_16gb -- Docker VMM & 0,036 & 0,061 & 0,121 & 0,031 & 0,057 & 0,114 & 123 & 399 & 692 & 4,33\\
+PC\_16gb -- WSL 2 & 0,033 & 0,063 & 0,141 & 0,031 & 0,065 & 0,151 & 1.149 & 4.158 & 5.420 & 5,28\\
+\hline
+\end{tabular}}
+\end{table}
 
 \begin{table}[htbp]
 \centering
@@ -218,9 +285,93 @@ No Redis, de 1 para 8 clientes o throughput de 1 container cresce de 5,6$\times$
 
 No I/O, quatro containers com 8 jobs rendem de 1,06$\times$ a 1,39$\times$ o throughput de um container, exceto no PC\_8gb com WSL 2, em que ele cai (0,65$\times$).
 
+A Tabela~\ref{tab:escala} mostra o fator de escala $E$ em todos os níveis de concorrência. Em CPU, $E$ cai de 3,2 a 3,7 com concorrência 1 (4 containers com 1 thread cada ocupam os 4 vCPUs) para 1,0 a 1,1 com concorrência 4 e 8, onde um único container já satura a CPU. No Redis, $E$ vai de 7,9 a 10,4 com concorrência 1 para 1,7 a 1,9 com concorrência 8. No I/O não há padrão comum: $E$ varia de 0,64 a 4,35, e no PC\_8gb com WSL 2 ele ficou abaixo de 1 em todos os níveis (0,64 a 0,87), isto é, quatro containers renderam menos no total que um. Os valores de I/O do WSL 2 vêm de execuções muito variáveis (Tabela~\ref{tab:cv}), e o fator de escala deve ser lido com essa ressalva.
+
+\begin{table}[htbp]
+\centering
+\caption{Fator de escala $E$ (throughput com 4 containers dividido pelo throughput com 1 container). $^{\dagger}$: a soma não representa execução simultânea}
+\label{tab:escala}
+\scriptsize
+\begin{tabular}{llcccc}
+\hline
+ & & \multicolumn{2}{c}{PC\_8gb} & \multicolumn{2}{c}{PC\_16gb}\\
+Workload & Conc. & Docker VMM & WSL 2 & Docker VMM & WSL 2\\
+\hline
+CPU & 1 & 3,73 & 3,16 & 3,18 & 3,22\\
+ & 2 & 1,90 & 1,76 & 1,87 & 1,73\\
+ & 4 & 1,02 & 1,00 & 1,10 & 0,99\\
+ & 8 & 1,05 & 1,01 & 1,10 & 1,02\\
+\hline
+Memória & 1 & 2,54$^{\dagger}$ & 3,01$^{\dagger}$ & 3,65$^{\dagger}$ & 3,60$^{\dagger}$\\
+ & 2 & 2,06$^{\dagger}$ & 3,43$^{\dagger}$ & 3,44$^{\dagger}$ & 3,19$^{\dagger}$\\
+ & 4 & 2,06$^{\dagger}$ & 3,48$^{\dagger}$ & 3,93$^{\dagger}$ & 3,28$^{\dagger}$\\
+ & 8 & 2,15$^{\dagger}$ & 3,38$^{\dagger}$ & 3,21$^{\dagger}$ & 3,10$^{\dagger}$\\
+\hline
+I/O & 1 & 1,96 & 0,64 & 2,13 & 4,35\\
+ & 2 & 1,15 & 0,85 & 1,61 & 1,77\\
+ & 4 & 1,07 & 0,87 & 1,58 & 1,11\\
+ & 8 & 1,06 & 0,65 & 1,30 & 1,39\\
+\hline
+Redis SET & 1 & 8,65 & 7,90 & 10,43 & 8,74\\
+ & 2 & 3,85 & 2,49 & 5,30 & 3,60\\
+ & 4 & 1,97 & 1,75 & 1,87 & 1,87\\
+ & 8 & 1,74 & 1,67 & 1,91 & 1,85\\
+\hline
+Redis GET & 1 & 8,32 & 7,95 & 10,26 & 8,62\\
+ & 2 & 3,99 & 2,58 & 5,48 & 4,15\\
+ & 4 & 1,78 & 1,75 & 1,91 & 1,90\\
+ & 8 & 1,70 & 1,75 & 1,93 & 1,92\\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Variabilidade entre repetições}
+
+A Tabela~\ref{tab:cv} resume o coeficiente de variação do throughput agregado entre as cinco repetições, pela mediana e pelo máximo das oito configurações (2 níveis de containers e 4 de concorrência) de cada grupo. CPU e Redis foram estáveis: a mediana ficou entre 0,7\% e 3,5\%, e o maior valor foi de 11,2\% (SET do Docker VMM no PC\_8gb). A memória teve mediana de 5,0\% a 7,3\% e máximo de 17,3\%, o que é compatível com testes que duram menos de um segundo. O I/O é onde os backends mais diferem em variabilidade: no Docker VMM, a mediana foi de 2,1\% e 2,8\% (máximos de 7,5\% e 32,9\%), e no WSL 2, de 21,5\% e 46,5\% (máximos de 53,9\% e 95,4\%). Assim, as razões de I/O da Tabela~\ref{tab:razoes} indicam a ordem de grandeza da diferença, e não um valor preciso. Com apenas cinco repetições, o próprio desvio-padrão amostral é uma estimativa imprecisa.
+
+\begin{table}[htbp]
+\centering
+\caption{Coeficiente de variação (\%) do throughput agregado: mediana / máximo das oito configurações de cada grupo}
+\label{tab:cv}
+\scriptsize
+\begin{tabular}{lcccc}
+\hline
+ & \multicolumn{2}{c}{PC\_8gb} & \multicolumn{2}{c}{PC\_16gb}\\
+Workload & Docker VMM & WSL 2 & Docker VMM & WSL 2\\
+\hline
+CPU & 1,3 / 2,3 & 0,9 / 1,5 & 2,3 / 4,6 & 0,7 / 1,5\\
+Memória & 7,3 / 17,3 & 5,0 / 13,9 & 5,7 / 12,7 & 7,0 / 16,5\\
+I/O & 2,1 / 7,5 & 21,5 / 53,9 & 2,8 / 32,9 & 46,5 / 95,4\\
+Redis SET & 2,7 / 11,2 & 1,9 / 3,0 & 1,0 / 4,1 & 1,4 / 3,4\\
+Redis GET & 3,5 / 8,8 & 1,7 / 5,0 & 1,0 / 3,4 & 1,7 / 3,2\\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Tempo de início dos containers}
+
+A Tabela~\ref{tab:inicio} mostra o tempo do comando \texttt{docker start} sobre containers já criados (\texttt{tempo\_inicio\_container\_s}), com 1 e 4 containers. Os valores são médias e desvios-padrão de todas as execuções do grupo (todos os workloads, níveis de concorrência e repetições). O Docker VMM iniciou os containers mais rápido nos dois computadores: com 1 container, em 0,17 contra 0,25 s no PC\_8gb e em 0,12 contra 0,15 s no PC\_16gb; com 4 containers, em 0,71 contra 0,99 s e em 0,45 contra 0,53 s, o que equivale a um tempo de 15\% a 32\% menor. Passar de 1 para 4 containers multiplicou o tempo por 3,6 a 4,2 vezes, isto é, o crescimento foi aproximadamente linear. Essa medida não inclui a inicialização da máquina virtual nem do Docker Engine.
+
+\begin{table}[htbp]
+\centering
+\caption{Tempo de início dos containers (s), média (desvio-padrão) de todas as execuções do grupo}
+\label{tab:inicio}
+\small
+\begin{tabular}{lcc}
+\hline
+Computador/backend & 1 container & 4 containers\\
+\hline
+PC\_8gb -- Docker VMM & 0,17 (0,01) & 0,71 (0,11)\\
+PC\_8gb -- WSL 2 & 0,25 (0,07) & 0,99 (0,11)\\
+PC\_16gb -- Docker VMM & 0,12 (0,01) & 0,45 (0,09)\\
+PC\_16gb -- WSL 2 & 0,15 (0,01) & 0,53 (0,07)\\
+\hline
+\end{tabular}
+\end{table}
+
 \subsection{Utilização de CPU e memória do hospedeiro}
 
-A Tabela~\ref{tab:telemetria} mostra, em concorrência 8, a CPU média do hospedeiro durante a execução e o aumento da memória usada pelo hospedeiro (pico durante a execução menos a média antes da carga). Os valores incluem o sistema operacional e outros processos, e não isolam o consumo dos containers.
+A Tabela~\ref{tab:telemetria} mostra, em concorrência 8, a CPU média do hospedeiro durante a execução e o aumento da memória usada pelo hospedeiro (pico durante a execução menos a média antes da carga). Os valores incluem o sistema operacional e outros processos, e não isolam o consumo dos containers. Os demais níveis de concorrência estão no Apêndice~C.
 
 \begin{table}[htbp]
 \centering
@@ -290,7 +441,7 @@ A Figura~\ref{fig:overview-pc8} reúne CPU, memória, I/O e telemetria do PC\_8g
 
 \section{Discussão}
 
-Respondendo às questões de pesquisa de forma descritiva: (RQ1) o Docker VMM obteve throughput igual ou maior que o WSL 2 em todos os workloads comparáveis, com a maior diferença em I/O e a menor em CPU e memória, além de menor latência p99 no Redis; (RQ2) o uso de CPU do hospedeiro foi semelhante entre backends em CPU e maior no Docker VMM em I/O, acompanhando seu throughput, e, com 4 containers em I/O, a memória usada do hospedeiro cresceu de 1,2 a 2,2 GB nos dois, mais no Docker VMM nos dois computadores; (RQ3) a escala é limitada pelos 4 vCPUs em CPU, fraca em I/O (de 0,65$\times$ a 1,39$\times$ com 4 containers) e irregular no Redis, com ganho acima do linear com poucos clientes e de 1,7$\times$ a 1,9$\times$ com 8 clientes ao passar de 1 para 4 containers.
+Quanto à causa das diferenças, os dados descrevem quando e quanto, mas não isolam o porquê. O Docker VMM é um gerenciador de máquina virtual próprio da Docker, que mantém uma fronteira real de máquina virtual entre o hospedeiro e os containers~\cite{sparks2026,docker-vmm}, e os dois backends executam kernels diferentes (Tabela~\ref{tab:software}). Qualquer diferença na camada de virtualização, no kernel ou no caminho de armazenamento é compatível com os resultados, mas este estudo não testou essas hipóteses. Os padrões que mais as sugerem são a diferença em I/O, que é a maior e a mais variável. Uma investigação das causas exigiria, por exemplo, medir o caminho de armazenamento de cada backend e repetir os testes com a ordem das execuções balanceada.
 
 A direção da diferença entre backends se repete nos dois computadores em I/O e Redis, mas a magnitude muda muito: o Redis tem diferença de 1,7$\times$ a 2,0$\times$ no PC\_8gb e de até 1,16$\times$ no PC\_16gb, e o I/O varia de 2,0$\times$ a 13,2$\times$. Isso indica que o efeito do backend interage com o hardware e que um único computador não basta para estimá-lo. Os computadores diferem em processador (AMD Ryzen 5 7520U com 4 núcleos e Intel Core i5-13420H com 8 núcleos), disco, RAM e plano de energia; por isso não se pode atribuir a diferença de magnitude a um fator específico.
 
@@ -308,13 +459,227 @@ O I/O foi executado em volumes Docker. Não foi verificado, pela saída do fio, 
 
 \section{Conclusão}
 
-Em dois computadores Windows, com 4 vCPUs e 4 GB de RAM, o Docker VMM obteve throughput igual ou maior que o WSL 2 em CPU, memória (1 container), I/O e Redis. A maior diferença foi em I/O (de 2,0$\times$ a 13,2$\times$), seguida de Redis (de 0,97$\times$ a 1,99$\times$, com menor latência p99 em todas as 16 comparações), e CPU e memória com 1 container ficaram iguais ou até 20\% diferentes. A magnitude das diferenças dependeu fortemente do computador.
+Este estudo comparou Docker VMM e WSL 2 em dois computadores Windows, com 4 vCPUs e 4 GB de RAM, e as respostas às questões de pesquisa são as seguintes.
 
-Os dados não demonstram que um backend seja universalmente superior nem que RAM, isoladamente, cause as diferenças. As conclusões se restringem às condições medidas: a ordem das execuções não foi balanceada, o I/O não teve o \texttt{O\_DIRECT} verificado, o workload de memória com 4 containers não é interpretável como vazão simultânea e o desenho não permite isolar o efeito do hardware. Como trabalhos futuros, sugerem-se repetir a bateria com ordem balanceada, aumentar o bloco do teste de memória para ultrapassar a cache, verificar o caminho de armazenamento do fio e incluir 2 GB de memória, o Hyper-V e a rede.
+\begin{itemize}
+\item \textbf{RQ1.} O Docker VMM obteve throughput igual ou maior que o WSL 2 em CPU (razões de 1,00$\times$ a 1,20$\times$), em memória com 1 container (1,01$\times$ a 1,05$\times$), em Redis (0,97$\times$ a 1,99$\times$) e em I/O (2,0$\times$ a 13,2$\times$). A diferença em I/O é a maior, mas ela não foi verificada quanto ao \texttt{O\_DIRECT} e não deve ser atribuída ao backend sem essa verificação. A latência p99 do Redis foi menor no Docker VMM nas 16 comparações; no PC\_16gb, o p50 e o p95 foram equivalentes, e a vantagem ficou na cauda.
+\item \textbf{RQ2.} O uso de CPU do hospedeiro foi semelhante entre os backends em CPU e em Redis e maior no Docker VMM em I/O, acompanhando seu maior throughput. Com 4 containers em I/O, a memória usada do hospedeiro cresceu de 1,2 a 2,2 GB nos dois backends, mais no Docker VMM. Os dados não permitem concluir qual backend usa os recursos do hospedeiro de forma mais eficiente por unidade de trabalho.
+\item \textbf{RQ3.} A escala é limitada pelos 4 vCPUs em CPU, fraca em I/O e irregular no Redis, onde passar de 1 para 4 containers multiplicou o throughput por 1,7$\times$ a 1,9$\times$ com 8 clientes e por mais de 4$\times$ com 1 cliente. Com 4 containers, a soma do throughput de memória não representa execução simultânea e não permite essa conclusão.
+\item \textbf{RQ4.} O Docker VMM iniciou os containers de 15\% a 32\% mais rápido, e o tempo cresceu de forma aproximadamente linear de 1 para 4 containers. A inicialização da máquina virtual e do Docker Engine não foi medida.
+\end{itemize}
+
+Em todas as questões, a magnitude das diferenças dependeu fortemente do computador, o que indica que o efeito do backend interage com o hardware. Os dados não demonstram que um backend seja universalmente superior nem que a RAM, isoladamente, cause as diferenças. As conclusões se restringem às condições medidas: a ordem das execuções não foi balanceada, o I/O não teve o \texttt{O\_DIRECT} verificado, o workload de memória com 4 containers não é interpretável como vazão simultânea e o desenho não permite isolar o efeito do hardware.
+
+Como trabalhos futuros, sugerem-se repetir a bateria com a ordem balanceada e dez repetições, aumentar o bloco do teste de memória para ultrapassar a cache, verificar o caminho de armazenamento do fio, medir a inicialização da máquina virtual e do Docker Engine, avaliar a recuperação de memória após a carga (RQ6 do enunciado), e incluir a rede, o Hyper-V e 2 GB de memória.
 
 \section*{Disponibilidade dos artefatos}
 
-Os scripts de execução, os dados brutos, o CSV consolidado e o script de análise (\texttt{analise\_resultados.py}) estão disponíveis em: \url{https://github.com/jncavalcanti/avaliacao_experimental_adr}.
+O repositório \url{https://github.com/jncavalcanti/avaliacao_experimental_adr} reúne os scripts PowerShell de execução dos experimentos (\texttt{Scripts/Unificado}), o script que gera o CSV consolidado (\texttt{gerar\_csv\_benchmarks.py}), o script dos gráficos (\texttt{gerar\_grafico\_pc.py}), o script de análise que gera as tabelas deste artigo (\texttt{analise\_resultados.py}), o CSV consolidado (\texttt{resultados\_4gb\_multicontainer.csv}) e os registros de ambiente de cada computador e backend.
+
+\appendix
+\section{Resultados completos por nível de concorrência}
+
+As Tabelas~\ref{tab:ap8} e~\ref{tab:ap16} apresentam o throughput médio (desvio-padrão) de cinco repetições em todos os níveis de concorrência, para 1 e 4 containers. As unidades são eventos/s (CPU), MiB/s (memória e I/O) e requisições/s (Redis). Os valores de memória com 4 containers são somas e devem ser lidos com a ressalva da Seção~\ref{sec:razoes}.
+
+\begin{table}[htbp]
+\centering
+\caption{Throughput médio (desvio-padrão) no PC\_8gb}
+\label{tab:ap8}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\hline
+ & & \multicolumn{2}{c}{Docker VMM} & \multicolumn{2}{c}{WSL 2}\\
+Workload & Conc. & 1 cont. & 4 cont. & 1 cont. & 4 cont.\\
+\hline
+CPU & 1 & 797 (1) & 2.973 (52) & 790 (2) & 2.500 (14)\\
+ & 2 & 1.563 (8) & 2.974 (42) & 1.416 (12) & 2.498 (23)\\
+ & 4 & 2.949 (54) & 3.000 (36) & 2.468 (36) & 2.480 (22)\\
+ & 8 & 2.868 (66) & 3.016 (6) & 2.477 (31) & 2.510 (35)\\
+\hline
+Memória & 1 & 24.204 (165) & 61.398 (4.148) & 24.076 (312) & 72.454 (3.220)\\
+ & 2 & 44.974 (2.313) & 92.451 (13.951) & 40.123 (5.550) & 137.547 (11.145)\\
+ & 4 & 67.077 (2.450) & 138.450 (10.895) & 54.529 (7.583) & 189.974 (8.028)\\
+ & 8 & 62.532 (6.233) & 134.131 (23.145) & 59.481 (2.635) & 201.038 (11.208)\\
+\hline
+I/O & 1 & 384 (17) & 751 (18) & 190 (51) & 122 (59)\\
+ & 2 & 643 (9) & 741 (38) & 209 (28) & 177 (96)\\
+ & 4 & 730 (13) & 777 (13) & 251 (11) & 217 (85)\\
+ & 8 & 743 (13) & 784 (59) & 262 (13) & 170 (28)\\
+\hline
+Redis SET & 1 & 13.835 (250) & 119.606 (13.405) & 8.364 (75) & 66.050 (1.444)\\
+ & 2 & 33.767 (923) & 130.000 (6.383) & 28.653 (846) & 71.356 (1.246)\\
+ & 4 & 79.488 (1.759) & 156.593 (2.693) & 47.556 (1.243) & 83.179 (1.519)\\
+ & 8 & 96.338 (2.650) & 168.051 (5.017) & 53.779 (1.092) & 89.831 (568)\\
+\hline
+Redis GET & 1 & 14.162 (352) & 117.852 (10.430) & 8.465 (28) & 67.309 (1.266)\\
+ & 2 & 34.073 (1.740) & 136.085 (5.150) & 28.271 (1.402) & 72.974 (1.094)\\
+ & 4 & 92.020 (3.517) & 163.790 (2.459) & 47.473 (1.188) & 83.302 (1.529)\\
+ & 8 & 101.268 (3.288) & 172.455 (835) & 50.936 (719) & 89.223 (919)\\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Throughput médio (desvio-padrão) no PC\_16gb}
+\label{tab:ap16}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\hline
+ & & \multicolumn{2}{c}{Docker VMM} & \multicolumn{2}{c}{WSL 2}\\
+Workload & Conc. & 1 cont. & 4 cont. & 1 cont. & 4 cont.\\
+\hline
+CPU & 1 & 1.484 (2) & 4.724 (188) & 1.467 (1) & 4.724 (69)\\
+ & 2 & 2.796 (71) & 5.226 (128) & 2.760 (18) & 4.765 (36)\\
+ & 4 & 4.672 (61) & 5.159 (238) & 4.747 (48) & 4.708 (37)\\
+ & 8 & 4.684 (88) & 5.154 (114) & 4.693 (30) & 4.779 (30)\\
+\hline
+Memória & 1 & 28.738 (948) & 104.821 (1.927) & 27.720 (837) & 99.926 (2.614)\\
+ & 2 & 49.493 (523) & 170.478 (8.201) & 47.509 (3.269) & 151.395 (7.527)\\
+ & 4 & 63.423 (5.625) & 249.150 (16.476) & 70.948 (8.873) & 232.534 (16.527)\\
+ & 8 & 73.066 (9.247) & 234.729 (25.129) & 70.354 (6.221) & 217.761 (35.822)\\
+\hline
+I/O & 1 & 945 (14) & 2.011 (661) & 72 (69) & 313 (130)\\
+ & 2 & 1.853 (63) & 2.976 (168) & 135 (119) & 240 (123)\\
+ & 4 & 2.287 (50) & 3.619 (244) & 265 (190) & 293 (104)\\
+ & 8 & 3.121 (41) & 4.066 (31) & 262 (105) & 364 (125)\\
+\hline
+Redis SET & 1 & 23.427 (60) & 244.242 (10.037) & 24.116 (67) & 210.744 (5.931)\\
+ & 2 & 47.288 (267) & 250.429 (6.153) & 61.775 (2.088) & 222.466 (2.524)\\
+ & 4 & 146.194 (799) & 273.009 (3.295) & 135.953 (3.573) & 254.755 (4.244)\\
+ & 8 & 152.352 (1.701) & 290.734 (2.448) & 142.514 (1.127) & 264.087 (2.637)\\
+\hline
+Redis GET & 1 & 23.477 (52) & 240.787 (8.092) & 24.296 (55) & 209.441 (6.043)\\
+ & 2 & 46.227 (433) & 253.525 (1.900) & 54.683 (1.762) & 227.072 (1.280)\\
+ & 4 & 143.987 (2.562) & 275.504 (2.238) & 133.984 (3.083) & 254.009 (3.784)\\
+ & 8 & 149.903 (3.933) & 290.051 (3.202) & 136.099 (2.551) & 261.376 (2.307)\\
+\hline
+\end{tabular}}
+\end{table}
+
+\section{Latência do Redis em todos os níveis}
+
+As Tabelas~\ref{tab:aplat8} e~\ref{tab:aplat16} mostram os percentis p50 e p99 de SET e GET do Redis em todos os níveis de concorrência e para 1 e 4 containers (média de cinco repetições, em ms). VMM indica Docker VMM.
+
+\begin{table}[htbp]
+\centering
+\caption{Latência do Redis no PC\_8gb}
+\label{tab:aplat8}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\hline
+ & & \multicolumn{4}{c}{Redis SET p50 / p99 (ms)} & \multicolumn{4}{c}{Redis GET p50 / p99 (ms)}\\
+ & & \multicolumn{2}{c}{p50} & \multicolumn{2}{c}{p99} & \multicolumn{2}{c}{p50} & \multicolumn{2}{c}{p99}\\
+Conc. & Cont. & VMM & WSL 2 & VMM & WSL 2 & VMM & WSL 2 & VMM & WSL 2\\
+\hline
+1 & 1 & 0,061 & 0,103 & 0,153 & 0,205 & 0,057 & 0,103 & 0,151 & 0,197\\
+1 & 4 & 0,025 & 0,047 & 0,110 & 0,138 & 0,024 & 0,048 & 0,117 & 0,128\\
+2 & 1 & 0,055 & 0,044 & 0,151 & 0,202 & 0,055 & 0,042 & 0,143 & 0,193\\
+2 & 4 & 0,048 & 0,085 & 0,167 & 0,254 & 0,047 & 0,079 & 0,148 & 0,229\\
+4 & 1 & 0,039 & 0,049 & 0,153 & 0,253 & 0,031 & 0,047 & 0,132 & 0,241\\
+4 & 4 & 0,079 & 0,133 & 0,304 & 0,419 & 0,071 & 0,127 & 0,237 & 0,391\\
+8 & 1 & 0,057 & 0,087 & 0,213 & 0,341 & 0,053 & 0,087 & 0,185 & 0,337\\
+8 & 4 & 0,137 & 0,238 & 0,589 & 0,701 & 0,125 & 0,229 & 0,445 & 0,621\\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Latência do Redis no PC\_16gb}
+\label{tab:aplat16}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\hline
+ & & \multicolumn{4}{c}{Redis SET p50 / p99 (ms)} & \multicolumn{4}{c}{Redis GET p50 / p99 (ms)}\\
+ & & \multicolumn{2}{c}{p50} & \multicolumn{2}{c}{p99} & \multicolumn{2}{c}{p50} & \multicolumn{2}{c}{p99}\\
+Conc. & Cont. & VMM & WSL 2 & VMM & WSL 2 & VMM & WSL 2 & VMM & WSL 2\\
+\hline
+1 & 1 & 0,039 & 0,039 & 0,103 & 0,111 & 0,039 & 0,039 & 0,098 & 0,105\\
+1 & 4 & 0,015 & 0,015 & 0,034 & 0,044 & 0,015 & 0,015 & 0,038 & 0,041\\
+2 & 1 & 0,039 & 0,039 & 0,097 & 0,087 & 0,039 & 0,039 & 0,093 & 0,098\\
+2 & 4 & 0,031 & 0,029 & 0,062 & 0,073 & 0,031 & 0,025 & 0,055 & 0,071\\
+4 & 1 & 0,023 & 0,023 & 0,079 & 0,095 & 0,023 & 0,023 & 0,081 & 0,097\\
+4 & 4 & 0,039 & 0,047 & 0,107 & 0,123 & 0,039 & 0,047 & 0,094 & 0,110\\
+8 & 1 & 0,036 & 0,033 & 0,121 & 0,141 & 0,031 & 0,031 & 0,114 & 0,151\\
+8 & 4 & 0,073 & 0,085 & 0,182 & 0,217 & 0,071 & 0,083 & 0,166 & 0,185\\
+\hline
+\end{tabular}}
+\end{table}
+
+\section{Telemetria do hospedeiro em todos os níveis}
+
+As Tabelas~\ref{tab:apcpu} e~\ref{tab:apmem} mostram a CPU média do hospedeiro e o aumento da memória usada pelo hospedeiro durante a execução, para 1 e 4 containers. As execuções de Redis têm poucas amostras de telemetria (de 3 a 30 por execução), por causa de sua curta duração, e seus valores são apenas indicativos.
+
+\begin{table}[htbp]
+\centering
+\caption{CPU média do hospedeiro durante a execução (\%)}
+\label{tab:apcpu}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\hline
+ & & \multicolumn{4}{c}{PC\_8gb} & \multicolumn{4}{c}{PC\_16gb}\\
+ & & \multicolumn{2}{c}{Docker VMM} & \multicolumn{2}{c}{WSL 2} & \multicolumn{2}{c}{Docker VMM} & \multicolumn{2}{c}{WSL 2}\\
+Workload & Conc. & 1 & 4 & 1 & 4 & 1 & 4 & 1 & 4\\
+\hline
+CPU & 1 & 14,8 & 50,4 & 15,1 & 50,6 & 11,6 & 37,4 & 12,3 & 38,1\\
+ & 2 & 26,7 & 51,4 & 28,0 & 51,6 & 20,5 & 37,1 & 22,4 & 38,9\\
+ & 4 & 50,8 & 50,5 & 50,9 & 51,0 & 39,4 & 37,5 & 37,3 & 38,9\\
+ & 8 & 52,0 & 50,6 & 50,3 & 50,3 & 38,4 & 38,1 & 37,8 & 38,3\\
+\hline
+I/O & 1 & 21,4 & 68,2 & 27,9 & 26,7 & 15,1 & 40,4 & 6,5 & 17,2\\
+ & 2 & 35,2 & 62,1 & 33,6 & 34,8 & 30,1 & 49,0 & 11,2 & 17,8\\
+ & 4 & 70,2 & 66,3 & 51,7 & 42,9 & 46,7 & 48,5 & 14,7 & 21,3\\
+ & 8 & 70,3 & 65,3 & 59,6 & 46,5 & 51,9 & 53,3 & 17,5 & 31,8\\
+\hline
+Redis & 1 & 20,5 & 49,4 & 20,8 & 50,6 & 14,7 & 37,9 & 14,7 & 36,8\\
+ & 2 & 24,0 & 51,1 & 25,8 & 51,5 & 18,7 & 39,6 & 17,8 & 38,2\\
+ & 4 & 26,9 & 51,1 & 27,9 & 51,9 & 23,1 & 38,9 & 22,8 & 38,8\\
+ & 8 & 30,0 & 51,5 & 27,1 & 51,3 & 22,9 & 38,0 & 20,8 & 38,8\\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Aumento da memória usada pelo hospedeiro durante a execução (MB)}
+\label{tab:apmem}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\hline
+ & & \multicolumn{4}{c}{PC\_8gb} & \multicolumn{4}{c}{PC\_16gb}\\
+ & & \multicolumn{2}{c}{Docker VMM} & \multicolumn{2}{c}{WSL 2} & \multicolumn{2}{c}{Docker VMM} & \multicolumn{2}{c}{WSL 2}\\
+Workload & Conc. & 1 & 4 & 1 & 4 & 1 & 4 & 1 & 4\\
+\hline
+CPU & 1 & 34 & 32 & 30 & 33 & 21 & 37 & 30 & 102\\
+ & 2 & 48 & 34 & 58 & 27 & 50 & 81 & 50 & 63\\
+ & 4 & 46 & 29 & 52 & 33 & 65 & 81 & 48 & 89\\
+ & 8 & 39 & 35 & 26 & 21 & 72 & 56 & 52 & 80\\
+\hline
+I/O & 1 & 467 & 1.497 & 94 & 1.202 & 236 & 1.797 & -65 & 1.260\\
+ & 2 & 447 & 1.770 & 363 & 1.175 & 270 & 1.685 & 237 & 1.176\\
+ & 4 & 291 & 1.933 & 461 & 1.011 & 307 & 1.538 & 284 & 1.106\\
+ & 8 & 346 & 2.161 & 409 & 1.325 & 235 & 1.805 & 300 & 1.199\\
+\hline
+Redis & 1 & 47 & 137 & 69 & 215 & 50 & 60 & 36 & 298\\
+ & 2 & 42 & 81 & 64 & 102 & 49 & 122 & 96 & 94\\
+ & 4 & 37 & 40 & 54 & 87 & 30 & 48 & 53 & 102\\
+ & 8 & 27 & 51 & 51 & 85 & 22 & 32 & 33 & 49\\
+\hline
+\end{tabular}}
+\end{table}
 
 \bibliographystyle{sbc}
 \bibliography{sbc-template}
